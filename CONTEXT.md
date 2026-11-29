@@ -1,15 +1,19 @@
 # Project Context
 
-This is a TypeScript and Express 5 backend using Knex, MySQL2, Pino, Morgan, and bcrypt. `src/app.ts` configures the app; `server.ts` loads the runtime environment and starts the listener.
+This is a TypeScript and Express 5 backend using Knex, MySQL2, Pino, Morgan, and bcrypt. `api/index.ts` imports `server.ts`; the server loads the runtime environment and starts the listener. `src/app.ts` configures Express and mounts the shared router.
 
-## Current HTTP modules
+## Structure and modules
 
-The shared router mounts `/users`, `/genres`, `/producers`, and `/casts`. Each currently supports list, read-one, create, update, and delete routes. Users use UUID path parameters; genres, producers, and casts use numeric IDs. The root `GET /` returns a status response. There is no `/api/v1/health` route.
+Feature code lives in `src/modules`. The current modules are users, genres, producers, casts, contents, movies, seasons, episodes, packages, my-lists, user-packages, orders, payments, and watch-histories. Each currently has router, handler, service, repository, and model files. Shared routing, configuration, database migrations and seeds, helpers, logging, and shared models live under `src/shared`; middleware lives under `src/middlewares`.
 
-The repositories use parameterized raw SQL. User reads omit passwords. Success responses use `{ success: true, message, results? }`; failures use `{ success: false, message }`.
+The root router mounts these APIs without a version prefix. `GET /` is configured in `src/app.ts`. See the endpoint table in [README.md](README.md) for the current route inventory.
 
-## Schema and source
+## Source facts
 
-Migrations in `src/shared/database/migrations` define the database schema and constraints. Other domain tables do not imply that their APIs are in scope. Prefer source and migrations over ignored `dist/` output and stale documentation.
+- Migrations under `src/shared/database/migrations` define 17 tables and their declared constraints. A table alone does not imply that an API exists.
+- Repositories use parameterized raw SQL. User reads omit passwords.
+- Success responses have `{ success: true, message, results? }`; `results` may be an object or array. Failures have `{ success: false, message }`.
+- Runtime and Knex CLI configuration use `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. The listener reads `PORT` and falls back to `8080`.
+- The current project has no automated test suite or test script. Database state and endpoint behavior are checked manually when requested.
 
-Runtime database settings use `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. Endpoint behavior is checked manually through Postman; database state can be verified with MySQL or DBeaver. The repository has no automated test database configuration.
+Use current source and migrations for changes to these facts. Do not rely on generated `dist/` output or stale documentation.
