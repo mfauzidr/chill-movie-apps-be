@@ -15,7 +15,7 @@ export interface IPayment {
 }
 
 export interface IPaymentParams {
-  id: string;
+  uuid: string;
   order_uuid: string;
 }
 

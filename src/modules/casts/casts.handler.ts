@@ -25,7 +25,9 @@ export const getCastById = async (
   req: Request<ICastParams>,
   res: Response<ICastResponse>,
 ) => {
-  const cast = await castsService.findById(parsePositiveIntegerId(req.params.id, "cast"));
+  const cast = await castsService.findById(
+    parsePositiveIntegerId(req.params.id, "cast"),
+  );
   if (cast.length === 0) {
     throw new AppError("NOT_FOUND", "Cast Not Found", 404);
   }
@@ -54,7 +56,10 @@ export const updateCast = async (
   req: Request<ICastParams, {}, ICastBody>,
   res: Response<ICastResponse>,
 ) => {
-  const cast = await castsService.update(parsePositiveIntegerId(req.params.id, "cast"), req.body);
+  const cast = await castsService.update(
+    parsePositiveIntegerId(req.params.id, "cast"),
+    req.body,
+  );
   if (cast.length === 0) {
     throw new AppError("NOT_FOUND", "Cast Not Found", 404);
   }

@@ -1,6 +1,13 @@
 import type { Knex } from "knex";
 import db from "../../shared/config/knex";
-import { IPayment, IPaymentUpdateBody } from "./payments.model";
+import { IOrderStatus } from "../orders/orders.model";
+import { IPayment, IPaymentStatus } from "./payments.model";
+
+interface IPaymentStatusWithOrder {
+  payment_status: IPaymentStatus;
+  order_uuid: string;
+  order_status: IOrderStatus;
+}
 
 const paymentSelect = `
   SELECT
@@ -20,17 +27,25 @@ const paymentSelect = `
 `;
 
 export const findAll = async (): Promise<IPayment[]> => {
-  const [rows] = await db.raw(`${paymentSelect} ORDER BY p.id`);
+  const [rows] = await db.raw(`${paymentSelect} ORDER BY p.created_at`);
   return rows as IPayment[];
 };
 
-export const findById = async (id: number): Promise<IPayment[]> => {
-  const [rows] = await db.raw(`${paymentSelect} WHERE p.id = ?`, [id]);
+export const findByUuid = async (
+  uuid: string,
+  trx?: Knex.Transaction,
+): Promise<IPayment[]> => {
+  const query = trx ?? db;
+  const [rows] = await query.raw(`${paymentSelect} WHERE p.uuid = ?`, [uuid]);
   return rows as IPayment[];
 };
 
-export const findByOrderUuid = async (order_uuid: string): Promise<IPayment[]> => {
-  const [rows] = await db.raw(`${paymentSelect} WHERE p.order_uuid = ?`, [order_uuid]);
+export const findByOrderUuid = async (
+  order_uuid: string,
+): Promise<IPayment[]> => {
+  const [rows] = await db.raw(`${paymentSelect} WHERE p.order_uuid = ?`, [
+    order_uuid,
+  ]);
   return rows as IPayment[];
 };
 
@@ -45,13 +60,31 @@ export const insertForOrder = async (
   );
 };
 
-export const update = async (
-  id: number,
-  data: IPaymentUpdateBody,
-): Promise<IPayment[]> => {
-  await db.raw(
-    "UPDATE payments SET status = ?, updated_at = NOW() WHERE id = ?",
-    [data.status, id],
+export const findStatusWithOrderForUpdate = async (
+  trx: Knex.Transaction,
+  uuid: string,
+): Promise<IPaymentStatusWithOrder | null> => {
+  const [rows] = await trx.raw(
+    `SELECT
+      p.status AS payment_status,
+      p.order_uuid,
+      o.status AS order_status
+    FROM payments p
+    INNER JOIN orders o ON o.uuid = p.order_uuid
+    WHERE p.uuid = ?
+    FOR UPDATE`,
+    [uuid],
   );
-  return findById(id);
+  return (rows as IPaymentStatusWithOrder[])[0] ?? null;
+};
+
+export const updateStatus = async (
+  trx: Knex.Transaction,
+  uuid: string,
+  status: IPaymentStatus,
+): Promise<void> => {
+  await trx.raw(
+    "UPDATE payments SET status = ?, updated_at = NOW() WHERE uuid = ?",
+    [status, uuid],
+  );
 };

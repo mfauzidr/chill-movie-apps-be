@@ -2,7 +2,7 @@ import type { Knex } from "knex";
 import { ResultSetHeader } from "mysql2";
 import db from "../../shared/config/knex";
 import * as paymentsRepository from "../payments/payments.repository";
-import { IOrder, IOrderCreateBody, IOrderUpdateBody } from "./orders.model";
+import { IOrder, IOrderCreateBody, IOrderStatus } from "./orders.model";
 
 interface IOrderAmounts {
   package_price: string;
@@ -108,13 +108,13 @@ export const insert = async (
   });
 };
 
-export const update = async (
-  id: number,
-  data: IOrderUpdateBody,
-): Promise<IOrder[]> => {
-  await db.raw(
-    "UPDATE orders SET status = ?, updated_at = NOW() WHERE id = ?",
-    [data.status, id],
+export const updateStatus = async (
+  trx: Knex.Transaction,
+  order_uuid: string,
+  status: IOrderStatus,
+): Promise<void> => {
+  await trx.raw(
+    "UPDATE orders SET status = ?, updated_at = NOW() WHERE uuid = ?",
+    [status, order_uuid],
   );
-  return findById(id);
 };

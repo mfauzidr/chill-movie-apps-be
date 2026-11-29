@@ -48,7 +48,6 @@ export const findByUuid = async (
   return rows as Omit<IUser, "password">[];
 };
 
-
 export const insert = async (
   data: IUserBody,
 ): Promise<Omit<IUser, "password">[]> => {
@@ -106,9 +105,6 @@ export const insert = async (
 
   return rows as Omit<IUser, "password">[];
 };
-
-
-
 
 export const update = async (
   uuid: string,
@@ -170,7 +166,6 @@ export const update = async (
 
   return rows as Omit<IUser, "password">[];
 };
-
 
 export const deleteUser = async (uuid: string): Promise<number> => {
   const query = `

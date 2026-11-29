@@ -1,6 +1,10 @@
 import { Request, Response } from "express";
 import { AppError } from "../../shared/helper/appError";
-import { IContentParams, IContentCreateBody, IContentUpdateBody } from "./contents.model";
+import {
+  IContentParams,
+  IContentCreateBody,
+  IContentUpdateBody,
+} from "./contents.model";
 import * as contentsService from "./contents.service";
 import { IContentResponse } from "../../shared/models/response.model";
 

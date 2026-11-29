@@ -43,7 +43,9 @@ export const getUserPackagesByUser = async (
   req: Request<IUserPackageUserParams>,
   res: Response<IUserPackageResponse>,
 ) => {
-  const records = await userPackagesService.findByUserUuid(req.params.user_uuid);
+  const records = await userPackagesService.findByUserUuid(
+    req.params.user_uuid,
+  );
   res.status(200).json({
     success: true,
     message: "User Packages Retrieved Successfully.",
@@ -55,7 +57,10 @@ export const createUserPackage = async (
   req: Request<IUserPackageUserParams, {}, IUserPackageCreateBody>,
   res: Response<IUserPackageResponse>,
 ) => {
-  const records = await userPackagesService.insert(req.params.user_uuid, req.body);
+  const records = await userPackagesService.insert(
+    req.params.user_uuid,
+    req.body,
+  );
   res.status(201).json({
     success: true,
     message: "User Package Created Successfully.",

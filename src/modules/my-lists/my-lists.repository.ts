@@ -67,10 +67,10 @@ export const insert = async (
   user_uuid: string,
   content_uuid: string,
 ): Promise<IMyList[]> => {
-  await db.raw(
-    "INSERT INTO my_lists (user_uuid, content_uuid) VALUES (?, ?)",
-    [user_uuid, content_uuid],
-  );
+  await db.raw("INSERT INTO my_lists (user_uuid, content_uuid) VALUES (?, ?)", [
+    user_uuid,
+    content_uuid,
+  ]);
   return findByUserAndContentUuid(user_uuid, content_uuid);
 };
 

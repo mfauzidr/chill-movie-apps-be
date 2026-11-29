@@ -49,7 +49,11 @@ export const insert = async (data: IUserBody) => {
   }
 
   if (codePointLength(username.trim()) > 50) {
-    throw new AppError("INVALID_USERNAME", "Username must be at most 50 characters", 400);
+    throw new AppError(
+      "INVALID_USERNAME",
+      "Username must be at most 50 characters",
+      400,
+    );
   }
 
   if (typeof email !== "string" || !email.trim()) {
@@ -76,7 +80,11 @@ export const insert = async (data: IUserBody) => {
     throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
   }
 
-  if (data.role !== undefined && data.role !== "admin" && data.role !== "user") {
+  if (
+    data.role !== undefined &&
+    data.role !== "admin" &&
+    data.role !== "user"
+  ) {
     throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
   }
 
@@ -141,7 +149,11 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
 
     data.username = data.username.trim();
     if (codePointLength(data.username) > 50) {
-      throw new AppError("INVALID_USERNAME", "Username must be at most 50 characters", 400);
+      throw new AppError(
+        "INVALID_USERNAME",
+        "Username must be at most 50 characters",
+        400,
+      );
     }
   }
 
@@ -178,7 +190,11 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
     data.email = data.email.trim();
   }
 
-  if (data.role !== undefined && data.role !== "admin" && data.role !== "user") {
+  if (
+    data.role !== undefined &&
+    data.role !== "admin" &&
+    data.role !== "user"
+  ) {
     throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
   }
 

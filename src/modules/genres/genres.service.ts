@@ -9,7 +9,11 @@ const validateName = (name: unknown): string => {
   }
   const normalizedName = name.trim();
   if (codePointLength(normalizedName) > 100) {
-    throw new AppError("INVALID_NAME", "Name must be at most 100 characters", 400);
+    throw new AppError(
+      "INVALID_NAME",
+      "Name must be at most 100 characters",
+      400,
+    );
   }
   return normalizedName;
 };
@@ -24,7 +28,11 @@ export const findById = async (id: number) => {
 
 export const insert = async (data: IGenreBody) => {
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new AppError("INVALID_BODY", "Request body must be a valid object", 400);
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
   }
 
   const allowedFields = ["name"];
@@ -57,7 +65,11 @@ export const insert = async (data: IGenreBody) => {
 
 export const update = async (id: number, data: IGenreBody) => {
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new AppError("INVALID_BODY", "Request body must be a valid object", 400);
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
   }
 
   const allowedFields = ["name"];
@@ -76,10 +88,7 @@ export const update = async (id: number, data: IGenreBody) => {
 
   const name = validateName(data.name);
 
-  const existingGenre = await genresRepository.findExistingGenre(
-    name,
-    id,
-  );
+  const existingGenre = await genresRepository.findExistingGenre(name, id);
 
   if (existingGenre.length > 0) {
     throw new AppError("GENRE_ALREADY_EXISTS", "Genre already exist", 409);

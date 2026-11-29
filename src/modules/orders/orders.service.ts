@@ -1,16 +1,11 @@
 import { AppError } from "../../shared/helper/appError";
 import { codePointLength } from "../../shared/helper/textValidation";
-import {
-  IOrderCreateBody,
-  IOrderStatus,
-  IOrderUpdateBody,
-} from "./orders.model";
+import { IOrderCreateBody, IOrderStatus } from "./orders.model";
 import * as ordersRepository from "./orders.repository";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const allowedCreateFields = ["package_uuid", "payment_method", "promo_code"];
-const orderStatuses: IOrderStatus[] = ["pending", "completed", "cancelled"];
 
 const validateObjectBody = (body: unknown): Record<string, unknown> => {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
@@ -66,29 +61,6 @@ const validatePaymentMethod = (value: unknown): string => {
   return normalized;
 };
 
-const validateUpdate = (body: unknown): IOrderUpdateBody => {
-  const data = validateObjectBody(body);
-  const invalidFields = Object.keys(data).filter((field) => field !== "status");
-  if (invalidFields.length > 0) {
-    throw new AppError(
-      "INVALID_FIELD",
-      `Invalid fields: ${invalidFields.join(", ")}`,
-      400,
-    );
-  }
-  if (
-    typeof data.status !== "string" ||
-    !orderStatuses.includes(data.status as IOrderStatus)
-  ) {
-    throw new AppError(
-      "INVALID_STATUS",
-      "status must be pending, completed, or cancelled",
-      400,
-    );
-  }
-  return { status: data.status as IOrderStatus };
-};
-
 const decimalToCents = (value: string): bigint => {
   const normalized = value.trim();
   const match = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(normalized);
@@ -114,9 +86,6 @@ export const findById = async (id: number) => ordersRepository.findById(id);
 
 export const findByUserUuid = async (user_uuid: string | undefined) =>
   ordersRepository.findByUserUuid(validateUuid(user_uuid, "user_uuid"));
-
-export const update = async (id: number, body: IOrderUpdateBody) =>
-  ordersRepository.update(id, validateUpdate(body));
 
 export const insert = async (
   user_uuid: string | undefined,

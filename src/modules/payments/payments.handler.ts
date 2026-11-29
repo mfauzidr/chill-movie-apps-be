@@ -17,12 +17,12 @@ export const getAllPayments = async (
   });
 };
 
-export const getPaymentById = async (
+export const getPaymentByUuid = async (
   req: Request<IPaymentParams>,
   res: Response<IPaymentResponse>,
 ) => {
-  const id = parsePositiveIntegerId(req.params.id, "payment");
-  const payments = await paymentsService.findById(id);
+  const uuid = req.params.uuid;
+  const payments = await paymentsService.findByUuid(uuid);
   if (payments.length === 0) {
     throw new AppError("NOT_FOUND", "Payment Not Found", 404);
   }
@@ -54,8 +54,8 @@ export const updatePayment = async (
   req: Request<IPaymentParams, {}, IPaymentUpdateBody>,
   res: Response<IPaymentResponse>,
 ) => {
-  const id = parsePositiveIntegerId(req.params.id, "payment");
-  const payments = await paymentsService.update(id, req.body);
+  const uuid = req.params.uuid;
+  const payments = await paymentsService.update(uuid, req.body);
   if (payments.length === 0) {
     throw new AppError("NOT_FOUND", "Payment Not Found", 404);
   }

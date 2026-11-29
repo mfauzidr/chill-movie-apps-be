@@ -63,7 +63,9 @@ export const findById = async (id: number): Promise<IUserPackage[]> => {
   return mapRows(rows as IUserPackageRow[]);
 };
 
-export const findByUserUuid = async (user_uuid: string): Promise<IUserPackage[]> => {
+export const findByUserUuid = async (
+  user_uuid: string,
+): Promise<IUserPackage[]> => {
   const [rows] = await db.raw(
     `${userPackageSelect} WHERE up.user_uuid = ? ORDER BY up.id`,
     [user_uuid],
@@ -71,7 +73,9 @@ export const findByUserUuid = async (user_uuid: string): Promise<IUserPackage[]>
   return mapRows(rows as IUserPackageRow[]);
 };
 
-export const findDatesById = async (id: number): Promise<IUserPackageDateRange | null> => {
+export const findDatesById = async (
+  id: number,
+): Promise<IUserPackageDateRange | null> => {
   const [rows] = await db.raw(
     "SELECT start_date, end_date FROM user_packages WHERE id = ?",
     [id],

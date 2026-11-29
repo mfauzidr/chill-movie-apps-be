@@ -8,6 +8,10 @@ import { IMyList } from "../../modules/my-lists/my-lists.model";
 import { IUserPackage } from "../../modules/user-packages/user-packages.model";
 import { IOrder } from "../../modules/orders/orders.model";
 import { IPayment } from "../../modules/payments/payments.model";
+import { IMovie } from "../../modules/movies/movies.model";
+import { ISeason } from "../../modules/seasons/seasons.model";
+import { IEpisode } from "../../modules/episodes/episodes.model";
+import { IWatchHistory } from "../../modules/watch-histories/watch-histories.model";
 
 interface IBasicResponse {
   success?: boolean;
@@ -17,43 +21,56 @@ interface IBasicResponse {
 }
 
 export interface IUserResponse extends IBasicResponse {
-  results?: Omit<IUser,"password">[]
+  results?: Omit<IUser, "password">[];
 }
 
 export interface IGenreResponse extends IBasicResponse {
-  results?: IGenre[]
+  results?: IGenre[];
 }
 
 export interface IProducerResponse extends IBasicResponse {
-  results?: IProducer[]
+  results?: IProducer[];
 }
 
 export interface ICastResponse extends IBasicResponse {
-  results?: ICast[]
+  results?: ICast[];
 }
 
 export interface IContentResponse extends IBasicResponse {
-  results?: IContent[]
+  results?: IContent[];
 }
 
 export interface IPackageResponse extends IBasicResponse {
-  results?: IPackage[]
+  results?: IPackage[];
 }
 
 export interface IMyListResponse extends IBasicResponse {
-  results?: IMyList[]
+  results?: IMyList[];
 }
 
 export interface IUserPackageResponse extends IBasicResponse {
-  results?: IUserPackage[]
+  results?: IUserPackage[];
 }
 
 export interface IOrderResponse extends IBasicResponse {
-  results?: IOrder[]
+  results?: IOrder[];
 }
 
 export interface IPaymentResponse extends IBasicResponse {
-  results?: IPayment[]
+  results?: IPayment[];
+}
+
+export interface IMovieResponse extends IBasicResponse {
+  results?: IMovie[];
+}
+export interface ISeasonResponse extends IBasicResponse {
+  results?: ISeason[];
+}
+export interface IEpisodeResponse extends IBasicResponse {
+  results?: IEpisode[];
+}
+export interface IWatchHistoryResponse extends IBasicResponse {
+  results?: IWatchHistory[];
 }
 
 export interface IErrResponse {

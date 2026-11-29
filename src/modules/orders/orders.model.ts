@@ -6,10 +6,6 @@ export interface IOrderCreateBody {
 
 export type IOrderStatus = "pending" | "completed" | "cancelled";
 
-export interface IOrderUpdateBody {
-  status: IOrderStatus;
-}
-
 export interface IOrder {
   id: number;
   uuid: string;

@@ -58,10 +58,7 @@ export const insert = async (data: ICastBody): Promise<ICast[]> => {
   return rows as ICast[];
 };
 
-export const update = async (
-  id: number,
-  data: ICastBody,
-): Promise<ICast[]> => {
+export const update = async (id: number, data: ICastBody): Promise<ICast[]> => {
   const allowedColumns: (keyof ICastBody)[] = ["name"];
   const columns: string[] = [];
   const values: QueryValue[] = [];

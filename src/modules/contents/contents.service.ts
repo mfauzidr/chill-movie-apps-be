@@ -1,9 +1,6 @@
 import { AppError } from "../../shared/helper/appError";
 import { codePointLength } from "../../shared/helper/textValidation";
-import {
-  IContentCreateBody,
-  IContentUpdateBody,
-} from "./contents.model";
+import { IContentCreateBody, IContentUpdateBody } from "./contents.model";
 import * as contentsRepository from "./contents.repository";
 
 const createFields = [
@@ -19,6 +16,7 @@ const createFields = [
   "genre_ids",
   "cast_ids",
   "producer_ids",
+  "duration",
 ];
 
 const updateFields = [
@@ -34,7 +32,11 @@ const updateFields = [
 
 const validateObjectBody = (data: unknown): Record<string, unknown> => {
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new AppError("INVALID_BODY", "Request body must be a valid object", 400);
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
   }
   return data as Record<string, unknown>;
 };
@@ -121,7 +123,11 @@ const validateBoolean = (value: unknown, field: string): boolean => {
 const validateIds = (value: unknown, field: string): number[] => {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
-    throw new AppError(`INVALID_${field.toUpperCase()}`, `${field} must be an array`, 400);
+    throw new AppError(
+      `INVALID_${field.toUpperCase()}`,
+      `${field} must be an array`,
+      400,
+    );
   }
 
   const ids = value as unknown[];
@@ -204,7 +210,26 @@ export const insert = async (body: IContentCreateBody) => {
   const data = validateObjectBody(body);
   validateAllowedFields(data, createFields);
 
-  const content = validateRequiredContentFields(data, true) as IContentCreateBody;
+  const content = validateRequiredContentFields(
+    data,
+    true,
+  ) as IContentCreateBody;
+  if (content.content_type === "movie") {
+    if (!Number.isInteger(data.duration) || Number(data.duration) <= 0) {
+      throw new AppError(
+        "INVALID_DURATION",
+        "duration must be a positive integer for movies",
+        400,
+      );
+    }
+    content.duration = Number(data.duration);
+  } else if (data.duration !== undefined) {
+    throw new AppError(
+      "INVALID_FIELD",
+      "duration is only valid for movies",
+      400,
+    );
+  }
   const genreIds = validateIds(data.genre_ids, "genre_ids");
   const castIds = validateIds(data.cast_ids, "cast_ids");
   const producerIds = validateIds(data.producer_ids, "producer_ids");

@@ -16,12 +16,13 @@ const validateUuid = (value: unknown, field: string): string => {
 export const findByUserUuid = async (user_uuid: string) =>
   myListsRepository.findByUserUuid(validateUuid(user_uuid, "user_uuid"));
 
-export const insert = async (
-  user_uuid: string,
-  body: IMyListCreateBody,
-) => {
+export const insert = async (user_uuid: string, body: IMyListCreateBody) => {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
-    throw new AppError("INVALID_BODY", "Request body must be a valid object", 400);
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
   }
 
   const invalidFields = Object.keys(body).filter(

@@ -1,6 +1,7 @@
 import type { Knex } from "knex";
 import { ResultSetHeader } from "mysql2";
 import db from "../../shared/config/knex";
+import { AppError } from "../../shared/helper/appError";
 import {
   IContent,
   IContentCreateBody,
@@ -153,6 +154,13 @@ export const insertWithRelations = async (
       producers,
     );
 
+    if (data.content_type === "movie") {
+      await trx.raw(
+        "INSERT INTO movies (content_uuid, duration) VALUES (?, ?)",
+        [uuid, data.duration as number],
+      );
+    }
+
     const [rows] = await trx.raw(`${contentSelect} WHERE c.uuid = ?`, [uuid]);
     return rows as IContent[];
   });
@@ -183,15 +191,43 @@ export const update = async (
 
   if (columns.length === 0) return [];
 
-  await db.raw(
-    `UPDATE contents 
-    SET ${columns.join(", ")}, 
-    updated_at = NOW() 
-    WHERE uuid = ?`,
-    [...values, uuid],
-  );
-
-  return findByUuid(uuid);
+  return db.transaction(async (trx) => {
+    if (data.content_type !== undefined) {
+      const [parentRows] = await trx.raw(
+        "SELECT content_type FROM contents WHERE uuid = ? FOR UPDATE",
+        [uuid],
+      );
+      const parent = (parentRows as Array<{ content_type: string }>)[0];
+      if (!parent) return [];
+      if (parent.content_type !== data.content_type) {
+        const [dependentRows] = await trx.raw(
+          `SELECT
+            EXISTS(SELECT 1 FROM movies WHERE content_uuid = ?) AS has_movie,
+            EXISTS(SELECT 1 FROM seasons WHERE content_uuid = ?) AS has_seasons`,
+          [uuid, uuid],
+        );
+        const dependent = (
+          dependentRows as Array<{ has_movie: number; has_seasons: number }>
+        )[0];
+        if (
+          data.content_type === "movie" ||
+          (data.content_type === "series" && dependent?.has_movie)
+        ) {
+          throw new AppError(
+            "CONTENT_TYPE_CONFLICT",
+            "Content type conflicts with existing subtype records",
+            409,
+          );
+        }
+      }
+    }
+    await trx.raw(
+      `UPDATE contents SET ${columns.join(", ")}, updated_at = NOW() WHERE uuid = ?`,
+      [...values, uuid],
+    );
+    const [rows] = await trx.raw(`${contentSelect} WHERE c.uuid = ?`, [uuid]);
+    return rows as IContent[];
+  });
 };
 
 export const setActive = async (

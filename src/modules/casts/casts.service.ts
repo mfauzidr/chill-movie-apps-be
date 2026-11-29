@@ -9,7 +9,11 @@ export const findById = async (id: number) => castsRepository.findById(id);
 
 const validateBody = (data: ICastBody): string => {
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new AppError("INVALID_BODY", "Request body must be a valid object", 400);
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
   }
 
   const invalidFields = Object.keys(data).filter((field) => field !== "name");
@@ -27,7 +31,11 @@ const validateBody = (data: ICastBody): string => {
 
   const name = data.name.trim();
   if (codePointLength(name) > 255) {
-    throw new AppError("INVALID_NAME", "Name must be at most 255 characters", 400);
+    throw new AppError(
+      "INVALID_NAME",
+      "Name must be at most 255 characters",
+      400,
+    );
   }
 
   return name;

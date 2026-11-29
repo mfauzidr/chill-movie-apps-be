@@ -13,7 +13,11 @@ const maxPrice = 9999999999.99;
 
 const validateObjectBody = (data: unknown): Record<string, unknown> => {
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
-    throw new AppError("INVALID_BODY", "Request body must be a valid object", 400);
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
   }
   return data as Record<string, unknown>;
 };
@@ -45,7 +49,11 @@ const validateString = (
 
   const normalized = value.trim();
   if (field === "name" && codePointLength(normalized) > 100) {
-    throw new AppError("INVALID_NAME", "name must be at most 100 characters", 400);
+    throw new AppError(
+      "INVALID_NAME",
+      "name must be at most 100 characters",
+      400,
+    );
   }
   return normalized;
 };

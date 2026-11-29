@@ -13,6 +13,7 @@ export interface IContentCreateBody {
   genre_ids?: number[];
   cast_ids?: number[];
   producer_ids?: number[];
+  duration?: number;
 }
 
 export type IContentUpdateBody = Partial<

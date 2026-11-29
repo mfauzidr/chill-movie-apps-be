@@ -21,10 +21,7 @@ export const addContentToMyList = async (
   req: Request<IMyListParams, {}, IMyListCreateBody>,
   res: Response<IMyListResponse>,
 ) => {
-  const entry = await myListsService.insert(
-    req.params.user_uuid,
-    req.body,
-  );
+  const entry = await myListsService.insert(req.params.user_uuid, req.body);
 
   res.status(201).json({
     success: true,
