@@ -4,6 +4,7 @@ import { parsePositiveIntegerId } from "../../shared/helper/textValidation";
 import { IOrderResponse } from "../../shared/models/response.model";
 import { IOrderCreateBody, IOrderParams } from "./orders.model";
 import * as ordersService from "./orders.service";
+import { IPayload } from "../../shared/models/payload.model";
 
 export const getAllOrders = async (
   req: Request,
@@ -22,7 +23,14 @@ export const getOrderById = async (
   res: Response<IOrderResponse>,
 ) => {
   const id = parsePositiveIntegerId(req.params.id, "order");
-  const orders = await ordersService.findById(id);
+  const userPayload = (
+    req as Request<IOrderParams> & { userPayload?: IPayload }
+  ).userPayload;
+  if (!userPayload) {
+    throw new AppError("UNAUTHORIZED", "Unauthorized", 401);
+  }
+
+  const orders = await ordersService.findById(id, userPayload);
   if (orders.length === 0) {
     throw new AppError("NOT_FOUND", "Order Not Found", 404);
   }

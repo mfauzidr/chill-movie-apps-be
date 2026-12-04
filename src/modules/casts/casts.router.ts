@@ -6,13 +6,14 @@ import {
   getCastById,
   updateCast,
 } from "./casts.handler";
+import { authMiddleware } from "../../middlewares/auth.middleware";
 
 const castsRouter = Router();
 
 castsRouter.get("/", getAllCasts);
 castsRouter.get("/:id", getCastById);
-castsRouter.post("/", createCast);
-castsRouter.patch("/:id", updateCast);
-castsRouter.delete("/:id", deleteCast);
+castsRouter.post("/", authMiddleware(["admin"]), createCast);
+castsRouter.patch("/:id", authMiddleware(["admin"]), updateCast);
+castsRouter.delete("/:id", authMiddleware(["admin"]), deleteCast);
 
 export default castsRouter;

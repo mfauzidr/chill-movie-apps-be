@@ -39,6 +39,17 @@ export const findById = async (id: number): Promise<IOrder[]> => {
   return rows as IOrder[];
 };
 
+export const findByIdForUser = async (
+  id: number,
+  user_uuid: string,
+): Promise<IOrder[]> => {
+  const [rows] = await db.raw(
+    `SELECT ${orderColumns} FROM orders WHERE id = ? AND user_uuid = ?`,
+    [id, user_uuid],
+  );
+  return rows as IOrder[];
+};
+
 export const findByUserUuid = async (user_uuid: string): Promise<IOrder[]> => {
   const [rows] = await db.raw(
     `SELECT ${orderColumns} FROM orders WHERE user_uuid = ? ORDER BY created_at DESC, id DESC`,

@@ -6,13 +6,27 @@ import {
   createUser,
   updateUser,
 } from "./users.handler";
+import {
+  authMiddleware,
+  authorizeUserUuid,
+} from "../../middlewares/auth.middleware";
 
 const usersRouter = Router();
 
-usersRouter.get("/", getAllUsers);
-usersRouter.get("/:uuid", getUserByUuid);
-usersRouter.post("/", createUser);
-usersRouter.patch("/:uuid", updateUser);
-usersRouter.delete("/:uuid", deleteUsers);
+usersRouter.get("/", authMiddleware(["admin"]), getAllUsers);
+usersRouter.get(
+  "/:uuid",
+  authMiddleware(["admin", "user"]),
+  authorizeUserUuid("uuid"),
+  getUserByUuid,
+);
+usersRouter.post("/", authMiddleware(["admin"]), createUser);
+usersRouter.patch(
+  "/:uuid",
+  authMiddleware(["admin", "user"]),
+  authorizeUserUuid("uuid"),
+  updateUser,
+);
+usersRouter.delete("/:uuid", authMiddleware(["admin"]), deleteUsers);
 
 export default usersRouter;

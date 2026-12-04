@@ -3,6 +3,7 @@ import { IUserBody, IUserParams } from "./users.model";
 import * as userServices from "./users.service";
 import { AppError } from "../../shared/helper/appError";
 import { IUserResponse } from "../../shared/models/response.model";
+import { IPayload } from "../../shared/models/payload.model";
 
 export const getAllUsers = async (
   req: Request,
@@ -66,7 +67,14 @@ export const updateUser = async (
     throw new AppError("NO_ID", "UUID must be provided", 400);
   }
 
-  const user = await userServices.update(uuid, req.body);
+  const userPayload = (
+    req as Request<{ uuid: string }> & { userPayload?: IPayload }
+  ).userPayload;
+  if (!userPayload) {
+    throw new AppError("UNAUTHORIZED", "Unauthorized", 401);
+  }
+
+  const user = await userServices.update(uuid, req.body, userPayload.role);
 
   if (user.length === 0) {
     throw new AppError("NOT_FOUND", "User not found", 404);

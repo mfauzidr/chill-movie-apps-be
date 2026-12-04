@@ -7,14 +7,15 @@ import {
   restorePackage,
   updatePackage,
 } from "./packages.handler";
+import { authMiddleware } from "../../middlewares/auth.middleware";
 
 const packagesRouter = Router();
 
 packagesRouter.get("/", getAllPackages);
 packagesRouter.get("/:id", getPackageById);
-packagesRouter.post("/", createPackage);
-packagesRouter.patch("/:id", updatePackage);
-packagesRouter.patch("/:id/deactivate", deactivatePackage);
-packagesRouter.patch("/:id/restore", restorePackage);
+packagesRouter.post("/", authMiddleware(["admin"]), createPackage);
+packagesRouter.patch("/:id", authMiddleware(["admin"]), updatePackage);
+packagesRouter.patch("/:id/deactivate", authMiddleware(["admin"]), deactivatePackage);
+packagesRouter.patch("/:id/restore", authMiddleware(["admin"]), restorePackage);
 
 export default packagesRouter;

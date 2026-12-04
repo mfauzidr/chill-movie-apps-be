@@ -2,6 +2,7 @@ import { AppError } from "../../shared/helper/appError";
 import { codePointLength } from "../../shared/helper/textValidation";
 import { IOrderCreateBody, IOrderStatus } from "./orders.model";
 import * as ordersRepository from "./orders.repository";
+import { IPayload } from "../../shared/models/payload.model";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -82,7 +83,10 @@ const centsToDecimal = (cents: bigint): string =>
 
 export const findAll = async () => ordersRepository.findAll();
 
-export const findById = async (id: number) => ordersRepository.findById(id);
+export const findById = async (id: number, requester: IPayload) => {
+  if (requester.role === "admin") return ordersRepository.findById(id);
+  return ordersRepository.findByIdForUser(id, requester.uuid);
+};
 
 export const findByUserUuid = async (user_uuid: string | undefined) =>
   ordersRepository.findByUserUuid(validateUuid(user_uuid, "user_uuid"));

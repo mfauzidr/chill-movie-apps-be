@@ -73,9 +73,7 @@ export interface IWatchHistoryResponse extends IBasicResponse {
   results?: IWatchHistory[];
 }
 
-export interface IErrResponse {
-  code?: string;
-  column?: string;
-  detail?: string;
-  message?: string;
+export interface IAuthResponse extends IBasicResponse {
+  results?: { token: string }[];
+  uuid?: string;
 }

@@ -58,18 +58,23 @@ export const insert = async (data: IUserBody) => {
   const { password, username, email } = data;
 
   // 2. Required field validation
-  if (typeof username !== "string" || !username.trim()) {
+
+  if (typeof username !== "string") {
     throw new AppError(
       "INVALID_USERNAME",
-      "Username must be a non-empty string",
+      "Username must be between 6 and 50 characters",
       400,
     );
   }
+  const normalizedUsername = username.trim();
 
-  if (codePointLength(username.trim()) > 50) {
+  if (
+    codePointLength(normalizedUsername) < 6 ||
+    codePointLength(normalizedUsername) > 50
+  ) {
     throw new AppError(
       "INVALID_USERNAME",
-      "Username must be at most 50 characters",
+      "Username must be between 6 and 50 characters",
       400,
     );
   }
@@ -82,10 +87,22 @@ export const insert = async (data: IUserBody) => {
     );
   }
 
-  if (typeof password !== "string" || !password.trim()) {
+  if (typeof password !== "string") {
     throw new AppError(
       "INVALID_PASSWORD",
-      "Password must be a non-empty string",
+      "Password must be between 8 and 50 characters and contain no whitespace",
+      400,
+    );
+  }
+
+  if (
+    codePointLength(password) < 8 ||
+    codePointLength(password) > 50 ||
+    /\s/u.test(password)
+  ) {
+    throw new AppError(
+      "INVALID_PASSWORD",
+      "Password must be between 8 and 50 characters and contain no whitespace",
       400,
     );
   }
@@ -127,7 +144,11 @@ export const insert = async (data: IUserBody) => {
   return await usersRepository.insert(userData);
 };
 
-export const update = async (uuid: string, data: Partial<IUserBody>) => {
+export const update = async (
+  uuid: string,
+  data: Partial<IUserBody>,
+  requesterRole: string,
+) => {
   validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
@@ -147,11 +168,18 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
     throw new AppError("MISSING_FIELD", "No fields to update", 400);
   }
 
+  if (requesterRole !== "admin" && data.role !== undefined) {
+    throw new AppError("FORBIDDEN", "Only admins can change user roles", 403);
+  }
+
   const updateData: Partial<IUserBody> = { ...data };
 
   // 3. Username validation
   if (updateData.username !== undefined) {
-    if (typeof updateData.username !== "string" || !updateData.username.trim()) {
+    if (
+      typeof updateData.username !== "string" ||
+      !updateData.username.trim()
+    ) {
       throw new AppError(
         "INVALID_USERNAME",
         "Username must be a non-empty string",
@@ -212,10 +240,22 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
 
   // 5. Password validation and hashing
   if (updateData.password !== undefined) {
-    if (typeof updateData.password !== "string" || !updateData.password.trim()) {
+    if (typeof updateData.password !== "string") {
       throw new AppError(
         "INVALID_PASSWORD",
-        "Password must be a non-empty string",
+        "Password must be between 8 and 50 characters and contain no whitespace",
+        400,
+      );
+    }
+
+    if (
+      codePointLength(updateData.password) < 8 ||
+      codePointLength(updateData.password) > 50 ||
+      /\s/u.test(updateData.password)
+    ) {
+      throw new AppError(
+        "INVALID_PASSWORD",
+        "Password must be between 8 and 50 characters and contain no whitespace",
         400,
       );
     }

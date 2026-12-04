@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { globalErrorHandler } from "../../middlewares/error.middleware";
 import { requestLogger } from "../../middlewares/requestLogger.middleware";
+import authRouter from "../../modules/auth/auth.router";
 import usersRouter from "../../modules/users/users.router";
 import genresRouter from "../../modules/genres/genres.router";
 import producersRouter from "../../modules/producers/producers.router";
@@ -30,6 +31,8 @@ import {
 
 const router = Router();
 router.use(requestLogger);
+
+router.use("/auth", authRouter)
 
 router.use("/users", usersRouter);
 router.use("/genres", genresRouter);
