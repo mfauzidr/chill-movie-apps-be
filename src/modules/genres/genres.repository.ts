@@ -3,6 +3,8 @@ import db from "../../shared/config/knex";
 import { IGenre, IGenreBody } from "./genres.model";
 
 type QueryValue = string | number | Date | boolean | null;
+const allowedCreateColumns: (keyof IGenreBody)[] = ["name"];
+const allowedUpdateColumns: (keyof IGenreBody)[] = ["name"];
 
 export const findAll = async (): Promise<IGenre[]> => {
   const query = `SELECT id, name, created_at, updated_at FROM genres`;
@@ -27,13 +29,11 @@ export const findById = async (id: number): Promise<IGenre[]> => {
 };
 
 export const insert = async (data: IGenreBody): Promise<IGenre[]> => {
-  const allowedColumns: (keyof IGenreBody)[] = ["name"];
-
   const columns: string[] = [];
   const values: QueryValue[] = [];
 
   for (const [key, value] of Object.entries(data)) {
-    if (!allowedColumns.includes(key as keyof IGenreBody)) {
+    if (!allowedCreateColumns.includes(key as keyof IGenreBody)) {
       continue;
     }
 
@@ -70,13 +70,11 @@ export const update = async (
   id: number,
   data: IGenreBody,
 ): Promise<IGenre[]> => {
-  const allowedColumns: (keyof IGenreBody)[] = ["name"];
-
   const columns: string[] = [];
   const values: QueryValue[] = [];
 
   for (const [key, value] of Object.entries(data)) {
-    if (!allowedColumns.includes(key as keyof IGenreBody)) {
+    if (!allowedUpdateColumns.includes(key as keyof IGenreBody)) {
       continue;
     }
 

@@ -3,6 +3,22 @@ import { ResultSetHeader } from "mysql2";
 import { IUser, IUserBody } from "./users.model";
 
 type QueryValue = string | number | Date | boolean | null;
+const allowedCreateColumns: (keyof IUserBody)[] = [
+  "username",
+  "email",
+  "password",
+  "role",
+  "image",
+  "is_active",
+];
+const allowedUpdateColumns: (keyof IUserBody)[] = [
+  "username",
+  "email",
+  "password",
+  "role",
+  "image",
+  "is_active",
+];
 
 export const findAll = async (): Promise<Omit<IUser, "password">[]> => {
   const query = `
@@ -51,20 +67,11 @@ export const findByUuid = async (
 export const insert = async (
   data: IUserBody,
 ): Promise<Omit<IUser, "password">[]> => {
-  const allowedColumns: (keyof IUserBody)[] = [
-    "username",
-    "email",
-    "password",
-    "role",
-    "image",
-    "is_active",
-  ];
-
   const columns: string[] = [];
   const values: QueryValue[] = [];
 
   for (const [key, value] of Object.entries(data)) {
-    if (!allowedColumns.includes(key as keyof IUserBody)) {
+    if (!allowedCreateColumns.includes(key as keyof IUserBody)) {
       continue;
     }
 
@@ -110,20 +117,11 @@ export const update = async (
   uuid: string,
   data: Partial<IUserBody>,
 ): Promise<Omit<IUser, "password">[]> => {
-  const allowedColumns: (keyof IUserBody)[] = [
-    "username",
-    "email",
-    "password",
-    "role",
-    "image",
-    "is_active",
-  ];
-
   const columns: string[] = [];
   const values: QueryValue[] = [];
 
   for (const [key, value] of Object.entries(data)) {
-    if (!allowedColumns.includes(key as keyof IUserBody)) {
+    if (!allowedUpdateColumns.includes(key as keyof IUserBody)) {
       continue;
     }
 

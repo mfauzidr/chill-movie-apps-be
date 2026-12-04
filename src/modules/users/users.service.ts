@@ -5,6 +5,32 @@ import bcrypt from "bcrypt";
 import { codePointLength } from "../../shared/helper/textValidation";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const allowedCreateFields: (keyof IUserBody)[] = [
+  "username",
+  "email",
+  "password",
+  "role",
+  "image",
+  "is_active",
+];
+const allowedUpdateFields: (keyof IUserBody)[] = [
+  "username",
+  "email",
+  "password",
+  "role",
+  "image",
+  "is_active",
+];
+
+const validateBodyObject = (data: unknown): void => {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    throw new AppError(
+      "INVALID_BODY",
+      "Request body must be a valid object",
+      400,
+    );
+  }
+};
 
 export const findAll = async () => {
   return await usersRepository.findAll();
@@ -15,18 +41,10 @@ export const findByUuid = async (uuid: string) => {
 };
 
 export const insert = async (data: IUserBody) => {
-  // 1. Whitelist validation
-  const allowedFields = [
-    "username",
-    "email",
-    "password",
-    "role",
-    "image",
-    "is_active",
-  ];
+  validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
-    (field) => !allowedFields.includes(field),
+    (field) => !allowedCreateFields.includes(field as keyof IUserBody),
   );
 
   if (invalidFields.length > 0) {
@@ -110,18 +128,10 @@ export const insert = async (data: IUserBody) => {
 };
 
 export const update = async (uuid: string, data: Partial<IUserBody>) => {
-  // 1. Whitelist validation
-  const allowedFields = [
-    "username",
-    "email",
-    "password",
-    "role",
-    "image",
-    "is_active",
-  ];
+  validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
-    (field) => !allowedFields.includes(field),
+    (field) => !allowedUpdateFields.includes(field as keyof IUserBody),
   );
 
   if (invalidFields.length > 0) {
@@ -137,9 +147,11 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
     throw new AppError("MISSING_FIELD", "No fields to update", 400);
   }
 
+  const updateData: Partial<IUserBody> = { ...data };
+
   // 3. Username validation
-  if (data.username !== undefined) {
-    if (typeof data.username !== "string" || !data.username.trim()) {
+  if (updateData.username !== undefined) {
+    if (typeof updateData.username !== "string" || !updateData.username.trim()) {
       throw new AppError(
         "INVALID_USERNAME",
         "Username must be a non-empty string",
@@ -147,8 +159,8 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
       );
     }
 
-    data.username = data.username.trim();
-    if (codePointLength(data.username) > 50) {
+    updateData.username = updateData.username.trim();
+    if (codePointLength(updateData.username) > 50) {
       throw new AppError(
         "INVALID_USERNAME",
         "Username must be at most 50 characters",
@@ -158,8 +170,8 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
   }
 
   // 4. Email validation
-  if (data.email !== undefined) {
-    if (typeof data.email !== "string" || !data.email.trim()) {
+  if (updateData.email !== undefined) {
+    if (typeof updateData.email !== "string" || !updateData.email.trim()) {
       throw new AppError(
         "INVALID_EMAIL",
         "Email must be a non-empty string",
@@ -167,15 +179,15 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
       );
     }
 
-    if (!emailRegex.test(data.email.trim())) {
+    if (!emailRegex.test(updateData.email.trim())) {
       throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
     }
-    if (codePointLength(data.email.trim()) > 255) {
+    if (codePointLength(updateData.email.trim()) > 255) {
       throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
     }
 
     const existingUser = await usersRepository.findExistingEmail(
-      data.email.trim(),
+      updateData.email.trim(),
       uuid,
     );
 
@@ -187,20 +199,20 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
       );
     }
 
-    data.email = data.email.trim();
+    updateData.email = updateData.email.trim();
   }
 
   if (
-    data.role !== undefined &&
-    data.role !== "admin" &&
-    data.role !== "user"
+    updateData.role !== undefined &&
+    updateData.role !== "admin" &&
+    updateData.role !== "user"
   ) {
     throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
   }
 
   // 5. Password validation and hashing
-  if (data.password !== undefined) {
-    if (typeof data.password !== "string" || !data.password.trim()) {
+  if (updateData.password !== undefined) {
+    if (typeof updateData.password !== "string" || !updateData.password.trim()) {
       throw new AppError(
         "INVALID_PASSWORD",
         "Password must be a non-empty string",
@@ -208,11 +220,11 @@ export const update = async (uuid: string, data: Partial<IUserBody>) => {
       );
     }
 
-    data.password = await bcrypt.hash(data.password, 10);
+    updateData.password = await bcrypt.hash(updateData.password, 10);
   }
 
   // 6. Repository update
-  return await usersRepository.update(uuid, data);
+  return await usersRepository.update(uuid, updateData);
 };
 
 export const deleteUser = async (uuid: string) => {
