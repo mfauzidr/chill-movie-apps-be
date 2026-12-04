@@ -74,6 +74,7 @@ Routes are mounted at the root with no `/api/v1` prefix. `GET /` returns a backe
 
 | Module | Endpoints |
 | --- | --- |
+| Auth | `POST /auth/register`; `POST /auth/login` |
 | Users | `GET /users`; `GET /users/:uuid`; `POST /users`; `PATCH /users/:uuid`; `DELETE /users/:uuid` |
 | Genres | `GET /genres`; `GET /genres/:id`; `POST /genres`; `PATCH /genres/:id`; `DELETE /genres/:id` |
 | Producers | `GET /producers`; `GET /producers/:id`; `POST /producers`; `PATCH /producers/:id`; `DELETE /producers/:id` |
@@ -93,7 +94,7 @@ Routes are mounted at the root with no `/api/v1` prefix. `GET /` returns a backe
 
 Knex migrations under `src/shared/database/migrations` define 17 tables. They establish these relationships:
 
-- Users have UUIDs and unique emails. Contents link to genres, casts, and producers through junction tables.
+- Users have UUIDs and unique usernames and emails. Contents link to genres, casts, and producers through junction tables.
 - Contents use `movie` or `series` types. Movie duration is stored in `movies`; series are represented by `seasons` and `episodes`.
 - Packages may be referenced by orders and user-package records. Orders reference a user and package. Payments reference an order, and `payments.order_uuid` is unique, allowing at most one payment per order.
 - My-list and watch-history rows link users to content. A watch-history row may reference an episode.
@@ -104,7 +105,7 @@ Migrations enforce declared foreign keys and uniqueness, allowed content, role, 
 
 - Content creation accepts genre, cast, and producer ID arrays and rejects unknown or duplicate IDs. Creating a movie requires a positive integer duration and creates its movie row; a series cannot be created with movie duration. Seasons are limited to series, and episodes require positive episode numbers and durations.
 - Contents and packages expose explicit deactivate and restore routes.
-- User passwords are hashed with bcrypt. User email is unique, and accepted roles are `admin` and `user`.
+- User passwords are hashed with bcrypt. Usernames and emails are unique, and accepted roles are `admin` and `user`.
 - Package prices are nonnegative with at most two decimal places. Order creation reads and snapshots the package price, then creates a pending order and pending payment in a transaction. Current discount and admin fee are zero; a supplied promo code is stored without applying a discount.
 - Payment updates accept `pending`, `paid`, `expired`, or `failed`. A changed payment status can transition only from `pending`. Marking a pending order's payment paid completes the order; expiring it cancels the order. The code updates local payment records and does not integrate a payment gateway.
 - A user can have at most one my-list row and one watch-history row per content item. Watch-history writes use `PUT` to create or update. Movies cannot reference an episode; series histories require an episode belonging to that series. Progress must be a nonnegative integer and is capped at the movie or episode duration.

@@ -4,6 +4,7 @@ import { AppParams } from "../shared/models/params.model";
 import { IAuthResponse } from "../shared/models/response.model";
 import { IPayload } from "../shared/models/payload.model";
 import { AppError } from "../shared/helper/appError";
+import * as authRepository from "../modules/auth/auth.repository";
 
 export const jwtSignOptions: SignOptions = {
   expiresIn: "15m",
@@ -24,20 +25,12 @@ export const authMiddleware =
     const bearerToken = req.header("Authorization");
 
     if (!bearerToken || !bearerToken.startsWith("Bearer ")) {
-      return res.status(403).json({
-        success: false,
-        message: "Forbidden",
-        err: "Forbidden Access",
-      });
+      return next(new AppError("UNAUTHORIZED", "Unauthorized", 401));
     }
     const token = bearerToken.slice(7).trim();
 
     if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized",
-        err: "Missing token",
-      });
+      return next(new AppError("UNAUTHORIZED", "Unauthorized", 401));
     }
 
     jwt.verify(
@@ -46,20 +39,36 @@ export const authMiddleware =
       jwtVerifyOptions,
       (err, payload) => {
         if (err) {
-          return res.status(403).json({
-            message: err.message,
-            err: err.name,
-          });
+          return next(new AppError("UNAUTHORIZED", "Unauthorized", 401));
         }
-        if (role && !role.includes((payload as IPayload).role as string)) {
-          return res.status(401).json({
-            message: "Unauthorized",
-            err: "Unauthorized Access",
-          });
+        if (!payload || typeof payload !== "object") {
+          return next(new AppError("UNAUTHORIZED", "Unauthorized", 401));
         }
-        (req as Request<AppParams> & { userPayload?: IPayload }).userPayload =
-          payload as IPayload;
-        next();
+
+        const userPayload = payload as IPayload;
+        if (
+          typeof userPayload.id !== "number" ||
+          typeof userPayload.uuid !== "string" ||
+          typeof userPayload.role !== "string"
+        ) {
+          return next(new AppError("UNAUTHORIZED", "Unauthorized", 401));
+        }
+
+        void authRepository
+          .isUserActive(userPayload.id, userPayload.uuid)
+          .then((isActive) => {
+            if (!isActive) {
+              return next(new AppError("UNAUTHORIZED", "Unauthorized", 401));
+            }
+            if (role && !role.includes(userPayload.role)) {
+              return next(new AppError("FORBIDDEN", "Forbidden", 403));
+            }
+
+            (req as Request<AppParams> & { userPayload?: IPayload }).userPayload =
+              userPayload;
+            return next();
+          })
+          .catch((error) => next(error));
       },
     );
   };

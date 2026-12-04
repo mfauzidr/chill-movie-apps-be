@@ -70,11 +70,12 @@ export const insert = async (data: IUserBody) => {
 
   if (
     codePointLength(normalizedUsername) < 6 ||
-    codePointLength(normalizedUsername) > 50
+    codePointLength(normalizedUsername) > 50 ||
+    /\s/u.test(username)
   ) {
     throw new AppError(
       "INVALID_USERNAME",
-      "Username must be between 6 and 50 characters",
+      "Username must be between 6 and 50 characters and contain no whitespace",
       400,
     );
   }
@@ -103,6 +104,14 @@ export const insert = async (data: IUserBody) => {
     throw new AppError(
       "INVALID_PASSWORD",
       "Password must be between 8 and 50 characters and contain no whitespace",
+      400,
+    );
+  }
+
+  if (username === password) {
+    throw new AppError(
+      "INVALID_PASSWORD",
+      "Password must not match username",
       400,
     );
   }
@@ -178,20 +187,24 @@ export const update = async (
   if (updateData.username !== undefined) {
     if (
       typeof updateData.username !== "string" ||
-      !updateData.username.trim()
+      !updateData.username.trim() ||
+      /\s/u.test(updateData.username)
     ) {
       throw new AppError(
         "INVALID_USERNAME",
-        "Username must be a non-empty string",
+        "Username must be a non-empty string and contain no whitespace",
         400,
       );
     }
 
     updateData.username = updateData.username.trim();
-    if (codePointLength(updateData.username) > 50) {
+    if (
+      codePointLength(updateData.username) < 6 ||
+      codePointLength(updateData.username) > 50
+    ) {
       throw new AppError(
         "INVALID_USERNAME",
-        "Username must be at most 50 characters",
+        "Username must be between 6 and 50 characters",
         400,
       );
     }
@@ -256,6 +269,20 @@ export const update = async (
       throw new AppError(
         "INVALID_PASSWORD",
         "Password must be between 8 and 50 characters and contain no whitespace",
+        400,
+      );
+    }
+
+    const [existingUser] =
+      updateData.username === undefined
+        ? await usersRepository.findByUuid(uuid)
+        : [];
+    const usernameForPassword = updateData.username ?? existingUser?.username;
+
+    if (usernameForPassword === updateData.password) {
+      throw new AppError(
+        "INVALID_PASSWORD",
+        "Password must not match username",
         400,
       );
     }

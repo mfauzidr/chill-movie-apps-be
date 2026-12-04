@@ -11,7 +11,8 @@ export const getUsername = async (username: string): Promise<IUser[]> => {
      uuid,
      username,
      password,
-     role
+     role,
+     is_active
     FROM users
     WHERE username = ?
     `;
@@ -21,10 +22,26 @@ export const getUsername = async (username: string): Promise<IUser[]> => {
   return result as IUser[];
 };
 
+export const isUserActive = async (
+  id: number,
+  uuid: string,
+): Promise<boolean> => {
+  const query = `
+    SELECT is_active
+    FROM users
+    WHERE id = ? AND uuid = ?
+    LIMIT 1
+  `;
+  const [rows] = await db.raw(query, [id, uuid]);
+  const [user] = rows as { is_active: number | boolean }[];
+
+  return Number(user?.is_active) === 1;
+};
+
 export const register = async (
   username: string,
   hashedPassword: string,
-): Promise<IUser> => {
+): Promise<Omit<IUser, "password">> => {
   const query = `
     INSERT INTO users (username, password, role)
     VALUES (?, ?, 'user')
@@ -37,14 +54,22 @@ export const register = async (
 
   const selectQuery = `
     SELECT
+      id,
+      uuid,
       username,
-      role
+      email,
+      role,
+      image,
+      is_active,
+      created_at,
+      updated_at
     FROM users
     WHERE id = ?
   `;
 
-  const user = await db.raw(selectQuery, [insertId]);
-  return user as IUser;
+  const [rows] = await db.raw(selectQuery, [insertId]);
+  const [user] = rows as Omit<IUser, "password">[];
+  return user as Omit<IUser, "password">;
 };
 
 
