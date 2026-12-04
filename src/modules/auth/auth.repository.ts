@@ -27,7 +27,7 @@ export const register = async (
 ): Promise<IUser> => {
   const query = `
     INSERT INTO users (username, password, role)
-    VALUES (?, ?, user)
+    VALUES (?, ?, 'user')
     `;
   const values: QueryValue[] = [username, hashedPassword];
 
@@ -38,7 +38,7 @@ export const register = async (
   const selectQuery = `
     SELECT
       username,
-      role,
+      role
     FROM users
     WHERE id = ?
   `;
