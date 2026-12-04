@@ -1,6 +1,6 @@
 export interface IUserBody {
   username: string;
-  email: string;
+  email?: string;
   password: string;
   role: string;
   image?: string;

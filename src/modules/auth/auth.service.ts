@@ -49,7 +49,7 @@ export const register = async (username: string, password: string) => {
 
   const hashedPassword = await bcrypt.hash(normalizedPassword, 10);
 
-  return await authRepository.register(username, hashedPassword);
+  return await authRepository.register(normalizedUsername, hashedPassword);
 };
 
 export const login = async (username: string, password: string) => {
