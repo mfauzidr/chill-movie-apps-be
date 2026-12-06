@@ -43,8 +43,8 @@ export const register = async (
   hashedPassword: string,
 ): Promise<Omit<IUser, "password">> => {
   const query = `
-    INSERT INTO users (username, password, role)
-    VALUES (?, ?, 'user')
+    INSERT INTO users (username, password, role, is_verified)
+    VALUES (?, ?, 'user', 0)
     `;
   const values: QueryValue[] = [username, hashedPassword];
 
@@ -71,7 +71,6 @@ export const register = async (
   const [user] = rows as Omit<IUser, "password">[];
   return user as Omit<IUser, "password">;
 };
-
 
 export const findExsistingUsername = async (
   username: string,

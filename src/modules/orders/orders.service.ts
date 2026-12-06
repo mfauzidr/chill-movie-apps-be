@@ -115,6 +115,20 @@ export const insert = async (
   if (promoCode !== undefined) orderBody.promo_code = promoCode;
   const normalizedUserUuid = validateUuid(user_uuid, "user_uuid");
 
+  const isUserVerified = await ordersRepository.getUserVerificationStatus(
+    normalizedUserUuid,
+  );
+  if (isUserVerified === null) {
+    throw new AppError("NOT_FOUND", "User Not Found", 404);
+  }
+  if (Number(isUserVerified) !== 1) {
+    throw new AppError(
+      "EMAIL_NOT_VERIFIED",
+      "Email must be verified before creating an order",
+      403,
+    );
+  }
+
   const packagePrice = await ordersRepository.findPackagePrice(
     orderBody.package_uuid,
   );

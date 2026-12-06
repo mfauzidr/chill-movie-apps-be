@@ -3,6 +3,9 @@ import { IUserBody } from "./users.model";
 import * as usersRepository from "./users.repository";
 import bcrypt from "bcrypt";
 import { codePointLength } from "../../shared/helper/textValidation";
+import db from "../../shared/config/knex";
+import * as emailVerificationService from "../email-verification/email-verification.service";
+import * as emailVerificationRepository from "../email-verification/email-verification.repository";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const allowedCreateFields: (keyof IUserBody)[] = [
@@ -150,7 +153,23 @@ export const insert = async (data: IUserBody) => {
     password: hashedPassword,
   };
 
-  return await usersRepository.insert(userData);
+  const result = await db.transaction(async (trx) => {
+    const [user] = await usersRepository.insert(userData, trx);
+    if (!user) {
+      throw new Error("Created user could not be retrieved");
+    }
+
+    const verification = await emailVerificationService.createVerificationRecord(
+      user.uuid,
+      email.trim(),
+      trx,
+    );
+
+    return { user, verification };
+  });
+
+  await emailVerificationService.sendVerificationEmail(result.verification);
+  return [result.user];
 };
 
 export const update = async (
@@ -212,35 +231,39 @@ export const update = async (
 
   // 4. Email validation
   if (updateData.email !== undefined) {
-    if (typeof updateData.email !== "string" || !updateData.email.trim()) {
-      throw new AppError(
-        "INVALID_EMAIL",
-        "Email must be a non-empty string",
-        400,
+    if (updateData.email !== null) {
+      if (typeof updateData.email !== "string" || !updateData.email.trim()) {
+        throw new AppError(
+          "INVALID_EMAIL",
+          "Email must be a non-empty string",
+          400,
+        );
+      }
+
+      const normalizedEmail = updateData.email.trim();
+      if (!emailRegex.test(normalizedEmail)) {
+        throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
+      }
+      if (codePointLength(normalizedEmail) > 255) {
+        throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
+      }
+
+      const existingUser = await usersRepository.findExistingEmail(
+        normalizedEmail,
+        uuid,
       );
+
+      if (existingUser.length > 0) {
+        throw new AppError(
+          "EMAIL_ALREADY_EXISTS",
+          "Email already registered",
+          409,
+        );
+      }
+
+      updateData.email = normalizedEmail;
     }
 
-    if (!emailRegex.test(updateData.email.trim())) {
-      throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-    }
-    if (codePointLength(updateData.email.trim()) > 255) {
-      throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-    }
-
-    const existingUser = await usersRepository.findExistingEmail(
-      updateData.email.trim(),
-      uuid,
-    );
-
-    if (existingUser.length > 0) {
-      throw new AppError(
-        "EMAIL_ALREADY_EXISTS",
-        "Email already registered",
-        409,
-      );
-    }
-
-    updateData.email = updateData.email.trim();
   }
 
   if (
@@ -290,8 +313,50 @@ export const update = async (
     updateData.password = await bcrypt.hash(updateData.password, 10);
   }
 
-  // 6. Repository update
-  return await usersRepository.update(uuid, updateData);
+  if (updateData.email === undefined) {
+    return await usersRepository.update(uuid, updateData);
+  }
+
+  const result = await db.transaction(async (trx) => {
+    const [currentUser] = await usersRepository.findByUuid(uuid, trx, true);
+    if (!currentUser) {
+      return { user: [], verification: undefined };
+    }
+
+    const emailChanged = (currentUser.email ?? null) !== updateData.email;
+    const user = await usersRepository.update(
+      uuid,
+      updateData,
+      trx,
+      emailChanged,
+    );
+    if (user.length === 0) {
+      return { user, verification: undefined };
+    }
+
+    if (!emailChanged) {
+      return { user, verification: undefined };
+    }
+
+    await emailVerificationRepository.deleteByUserUuid(uuid, trx);
+
+    const verification =
+      updateData.email === null
+        ? undefined
+        : await emailVerificationService.createVerificationRecord(
+            uuid,
+            updateData.email as string,
+            trx,
+          );
+
+    return { user, verification };
+  });
+
+  if (result.verification) {
+    await emailVerificationService.sendVerificationEmail(result.verification);
+  }
+
+  return result.user;
 };
 
 export const deleteUser = async (uuid: string) => {

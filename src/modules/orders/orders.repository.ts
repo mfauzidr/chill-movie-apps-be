@@ -2,6 +2,7 @@ import type { Knex } from "knex";
 import { ResultSetHeader } from "mysql2";
 import db from "../../shared/config/knex";
 import * as paymentsRepository from "../payments/payments.repository";
+import { AppError } from "../../shared/helper/appError";
 import { IOrder, IOrderCreateBody, IOrderStatus } from "./orders.model";
 
 interface IOrderAmounts {
@@ -69,12 +70,39 @@ export const findPackagePrice = async (
   return row === undefined ? null : String(row.price);
 };
 
+export const getUserVerificationStatus = async (
+  user_uuid: string,
+): Promise<number | boolean | null> => {
+  const [rows] = await db.raw(
+    "SELECT is_verified FROM users WHERE uuid = ? LIMIT 1",
+    [user_uuid],
+  );
+  const [user] = rows as Array<{ is_verified: number | boolean }>;
+  return user?.is_verified ?? null;
+};
+
 export const insert = async (
   user_uuid: string,
   data: IOrderCreateBody,
   amounts: IOrderAmounts,
 ): Promise<IOrder[]> => {
   return db.transaction(async (trx) => {
+    const [userRows] = await trx.raw(
+      "SELECT is_verified FROM users WHERE uuid = ? FOR UPDATE",
+      [user_uuid],
+    );
+    const [user] = userRows as Array<{ is_verified: number | boolean }>;
+    if (!user) {
+      throw new AppError("NOT_FOUND", "User Not Found", 404);
+    }
+    if (Number(user.is_verified) !== 1) {
+      throw new AppError(
+        "EMAIL_NOT_VERIFIED",
+        "Email must be verified before creating an order",
+        403,
+      );
+    }
+
     const [result] = await trx.raw(
       `INSERT INTO orders (
         user_uuid,

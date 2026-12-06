@@ -74,7 +74,7 @@ Routes are mounted at the root with no `/api/v1` prefix. `GET /` returns a backe
 
 | Module | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`; `POST /auth/login` |
+| Auth | `POST /auth/register`; `POST /auth/login`; `POST /auth/verify-email` (authenticated); `POST /auth/resend-verification` (authenticated) |
 | Users | `GET /users`; `GET /users/:uuid`; `POST /users`; `PATCH /users/:uuid`; `DELETE /users/:uuid` |
 | Genres | `GET /genres`; `GET /genres/:id`; `POST /genres`; `PATCH /genres/:id`; `DELETE /genres/:id` |
 | Producers | `GET /producers`; `GET /producers/:id`; `POST /producers`; `PATCH /producers/:id`; `DELETE /producers/:id` |
@@ -90,14 +90,17 @@ Routes are mounted at the root with no `/api/v1` prefix. `GET /` returns a backe
 | Payments | `GET /payments`; `GET /payments/order/:order_uuid`; `GET /payments/:uuid`; `PATCH /payments/:uuid` |
 | Watch histories | `GET /users/:user_uuid/watch-histories`; `GET /users/:user_uuid/watch-histories/:content_uuid`; `PUT /users/:user_uuid/watch-histories/:content_uuid`; `DELETE /users/:user_uuid/watch-histories/:content_uuid` |
 
+Email verification requires a bearer access token. `POST /auth/verify-email` accepts `{ "token": "<verification-token>" }` and verifies only the authenticated user's email when the token is valid, unexpired, and unused. `POST /auth/resend-verification` requires no request body; it replaces the authenticated user's pending token and sends a new email, subject to a 60-second resend cooldown. Resend is rejected if the authenticated user has no email address or is already verified.
+
 ## Database overview
 
-Knex migrations under `src/shared/database/migrations` define 17 tables. They establish these relationships:
+Knex migrations under `src/shared/database/migrations` define 18 tables. They establish these relationships:
 
 - Users have UUIDs and unique usernames and emails. Contents link to genres, casts, and producers through junction tables.
 - Contents use `movie` or `series` types. Movie duration is stored in `movies`; series are represented by `seasons` and `episodes`.
 - Packages may be referenced by orders and user-package records. Orders reference a user and package. Payments reference an order, and `payments.order_uuid` is unique, allowing at most one payment per order.
 - My-list and watch-history rows link users to content. A watch-history row may reference an episode.
+- `email_verifications` stores one pending verification record per user, including a hashed token and its expiration time. Its user foreign key cascades on user deletion.
 
 Migrations enforce declared foreign keys and uniqueness, allowed content, role, and status values, positive movie and episode durations and episode numbers, nonnegative package/order amounts and watch progress, and a valid user-package date range. See the migrations for exact constraints; service validation can impose additional request rules.
 
@@ -106,7 +109,8 @@ Migrations enforce declared foreign keys and uniqueness, allowed content, role, 
 - Content creation accepts genre, cast, and producer ID arrays and rejects unknown or duplicate IDs. Creating a movie requires a positive integer duration and creates its movie row; a series cannot be created with movie duration. Seasons are limited to series, and episodes require positive episode numbers and durations.
 - Contents and packages expose explicit deactivate and restore routes.
 - User passwords are hashed with bcrypt. Usernames and emails are unique, and accepted roles are `admin` and `user`.
-- Package prices are nonnegative with at most two decimal places. Order creation reads and snapshots the package price, then creates a pending order and pending payment in a transaction. Current discount and admin fee are zero; a supplied promo code is stored without applying a discount.
+- Public registration accepts only a username and password. Admin-created users require an email and start unverified. Adding an email or changing it to a non-empty address resets verification and triggers a verification email. Removing an email resets verification and deletes its verification record without sending an email.
+- Order creation requires the user's email to be verified. It reads and snapshots the package price, then creates a pending order and pending payment in a transaction. Package prices are nonnegative with at most two decimal places. Current discount and admin fee are zero; a supplied promo code is stored without applying a discount.
 - Payment updates accept `pending`, `paid`, `expired`, or `failed`. A changed payment status can transition only from `pending`. Marking a pending order's payment paid completes the order; expiring it cancels the order. The code updates local payment records and does not integrate a payment gateway.
 - A user can have at most one my-list row and one watch-history row per content item. Watch-history writes use `PUT` to create or update. Movies cannot reference an episode; series histories require an episode belonging to that series. Progress must be a nonnegative integer and is capped at the movie or episode duration.
 - User-package dates require `end_date` later than `start_date`; accepted statuses are `active`, `expired`, and `cancelled`.
@@ -124,6 +128,13 @@ The runtime and Knex CLI select `.env.production` when `NODE_ENV=production`, an
 | `DB_USER` | MySQL username |
 | `DB_PASSWORD` | MySQL password |
 | `DB_NAME` | MySQL database name |
+| `FRONTEND_URL` | Frontend base URL used to build email verification links |
+| `SMTP_HOST` | SMTP server hostname |
+| `SMTP_PORT` | SMTP server port |
+| `SMTP_SECURE` | Whether to use a secure SMTP connection (`true` or `false`) |
+| `SMTP_USER` | SMTP authentication username |
+| `SMTP_PASS` | SMTP authentication password |
+| `SMTP_FROM` | Sender address used for verification emails |
 
 ## Installation and database setup
 
