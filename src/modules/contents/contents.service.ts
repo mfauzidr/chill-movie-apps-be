@@ -2,6 +2,11 @@ import { AppError } from "../../shared/helper/appError";
 import { codePointLength } from "../../shared/helper/textValidation";
 import { IContentCreateBody, IContentUpdateBody } from "./contents.model";
 import * as contentsRepository from "./contents.repository";
+import { cloudinaryUploader } from "../../shared/helper/cloudinary";
+
+type ContentUploadFiles = Partial<
+  Record<"poster" | "banner", Express.Multer.File[]>
+>;
 
 const createFields = [
   "title",
@@ -153,6 +158,7 @@ const validateIds = (value: unknown, field: string): number[] => {
 const validateRequiredContentFields = (
   data: Record<string, unknown>,
   required: boolean,
+  uploadedImageFields: Set<string> = new Set(),
 ) => {
   const result: Partial<IContentCreateBody> = {};
   const stringFields = [
@@ -165,6 +171,7 @@ const validateRequiredContentFields = (
 
   for (const [field, maxLength] of stringFields) {
     const value = data[field];
+    if (uploadedImageFields.has(field)) continue;
     if (required || value !== undefined) {
       result[field] = validateString(value, field, maxLength);
     }
@@ -206,13 +213,20 @@ export const findAll = async () => contentsRepository.findAll();
 export const findByUuid = async (uuid: string) =>
   contentsRepository.findByUuid(uuid);
 
-export const insert = async (body: IContentCreateBody) => {
+export const insert = async (
+  body: IContentCreateBody,
+  files?: ContentUploadFiles,
+) => {
   const data = validateObjectBody(body);
   validateAllowedFields(data, createFields);
 
+  const uploadedImageFields = new Set<string>();
+  if (files?.poster?.[0]) uploadedImageFields.add("poster");
+  if (files?.banner?.[0]) uploadedImageFields.add("banner");
   const content = validateRequiredContentFields(
     data,
     true,
+    uploadedImageFields,
   ) as IContentCreateBody;
   if (content.content_type === "movie") {
     if (!Number.isInteger(data.duration) || Number(data.duration) <= 0) {
@@ -240,6 +254,31 @@ export const insert = async (body: IContentCreateBody) => {
     validateExistingIds("producers", producerIds, "producer_ids"),
   ]);
 
+  if (files?.poster?.[0]) {
+    let posterUrl: string;
+    try {
+      posterUrl = await cloudinaryUploader(
+        files.poster[0],
+        "contents/posters",
+      );
+    } catch {
+      throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
+    }
+    content.poster = posterUrl;
+  }
+  if (files?.banner?.[0]) {
+    let bannerUrl: string;
+    try {
+      bannerUrl = await cloudinaryUploader(
+        files.banner[0],
+        "contents/banners",
+      );
+    } catch {
+      throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
+    }
+    content.banner = bannerUrl;
+  }
+
   return contentsRepository.insertWithRelations({
     ...content,
     genre_ids: genreIds,
@@ -248,15 +287,51 @@ export const insert = async (body: IContentCreateBody) => {
   });
 };
 
-export const update = async (uuid: string, body: IContentUpdateBody) => {
+export const update = async (
+  uuid: string,
+  body: IContentUpdateBody,
+  files?: ContentUploadFiles,
+) => {
   const data = validateObjectBody(body);
   validateAllowedFields(data, updateFields);
-  if (Object.keys(data).length === 0) {
+  const uploadedImageFields = new Set<string>();
+  if (files?.poster?.[0]) uploadedImageFields.add("poster");
+  if (files?.banner?.[0]) uploadedImageFields.add("banner");
+  if (Object.keys(data).length === 0 && uploadedImageFields.size === 0) {
     throw new AppError("MISSING_FIELD", "No fields to update", 400);
   }
 
-  const validated = validateRequiredContentFields(data, false);
-  return contentsRepository.update(uuid, validated as IContentUpdateBody);
+  const validated = validateRequiredContentFields(
+    data,
+    false,
+    uploadedImageFields,
+  ) as IContentUpdateBody;
+
+  if (files?.poster?.[0]) {
+    let posterUrl: string;
+    try {
+      posterUrl = await cloudinaryUploader(
+        files.poster[0],
+        "contents/posters",
+      );
+    } catch {
+      throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
+    }
+    validated.poster = posterUrl;
+  }
+  if (files?.banner?.[0]) {
+    let bannerUrl: string;
+    try {
+      bannerUrl = await cloudinaryUploader(
+        files.banner[0],
+        "contents/banners",
+      );
+    } catch {
+      throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
+    }
+    validated.banner = bannerUrl;
+  }
+  return contentsRepository.update(uuid, validated);
 };
 
 export const setActive = async (uuid: string, isActive: boolean) =>

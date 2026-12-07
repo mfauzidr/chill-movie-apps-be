@@ -26,18 +26,6 @@ export const handlerDbError = (err: any, res: Response) => {
         message: getDbErrorMessage(err),
       });
 
-    case "LIMIT_FILE_SIZE":
-      return res.status(400).json({
-        success: false,
-        message: "File too large. Max 5MB.",
-      });
-
-    case "INVALID_FILE_TYPE":
-      return res.status(400).json({
-        success: false,
-        message: "Invalid file type.",
-      });
-
     default:
       return res.status(500).json({
         success: false,

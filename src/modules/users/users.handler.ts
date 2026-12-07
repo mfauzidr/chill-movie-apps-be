@@ -48,7 +48,7 @@ export const createUser = async (
   req: Request<{}, {}, IUserBody>,
   res: Response<IUserResponse>,
 ) => {
-  const user = await userServices.insert(req.body);
+  const user = await userServices.insert(req.body, req.file);
 
   return res.status(201).json({
     success: true,
@@ -74,7 +74,12 @@ export const updateUser = async (
     throw new AppError("UNAUTHORIZED", "Unauthorized", 401);
   }
 
-  const user = await userServices.update(uuid, req.body, userPayload.role);
+  const user = await userServices.update(
+    uuid,
+    req.body,
+    userPayload.role,
+    req.file,
+  );
 
   if (user.length === 0) {
     throw new AppError("NOT_FOUND", "User not found", 404);

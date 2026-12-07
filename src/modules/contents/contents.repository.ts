@@ -128,15 +128,14 @@ export const insertWithRelations = async (
       VALUES (${placeholders})`,
       values,
     );
-    const { insertId } = insertResult as ResultSetHeader;
 
+    const { insertId } = insertResult as ResultSetHeader;
     const [contentRows] = await trx.raw(
       "SELECT uuid FROM contents WHERE id = ?",
       [insertId],
     );
-    const uuid = (contentRows as Array<{ uuid: string }>)[0]?.uuid;
-
-    if (!uuid) {
+    const contentUuid = (contentRows as Array<{ uuid: string }>)[0]?.uuid;
+    if (!contentUuid) {
       throw new Error("Created content UUID could not be retrieved");
     }
 
@@ -144,24 +143,38 @@ export const insertWithRelations = async (
     const casts = data.cast_ids ?? [];
     const producers = data.producer_ids ?? [];
 
-    await insertJunctionRows(trx, "content_genres", "genre_id", uuid, genres);
-    await insertJunctionRows(trx, "content_casts", "cast_id", uuid, casts);
+    await insertJunctionRows(
+      trx,
+      "content_genres",
+      "genre_id",
+      contentUuid,
+      genres,
+    );
+    await insertJunctionRows(
+      trx,
+      "content_casts",
+      "cast_id",
+      contentUuid,
+      casts,
+    );
     await insertJunctionRows(
       trx,
       "content_producers",
       "producer_id",
-      uuid,
+      contentUuid,
       producers,
     );
 
     if (data.content_type === "movie") {
       await trx.raw(
         "INSERT INTO movies (content_uuid, duration) VALUES (?, ?)",
-        [uuid, data.duration as number],
+        [contentUuid, data.duration as number],
       );
     }
 
-    const [rows] = await trx.raw(`${contentSelect} WHERE c.uuid = ?`, [uuid]);
+    const [rows] = await trx.raw(`${contentSelect} WHERE c.uuid = ?`, [
+      contentUuid,
+    ]);
     return rows as IContent[];
   });
 };

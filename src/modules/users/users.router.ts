@@ -10,6 +10,7 @@ import {
   authMiddleware,
   authorizeUserUuid,
 } from "../../middlewares/auth.middleware";
+import { userImageUploader } from "../../middlewares/upload.middleware";
 
 const usersRouter = Router();
 
@@ -20,11 +21,17 @@ usersRouter.get(
   authorizeUserUuid("uuid"),
   getUserByUuid,
 );
-usersRouter.post("/", authMiddleware(["admin"]), createUser);
+usersRouter.post(
+  "/",
+  authMiddleware(["admin"]),
+  userImageUploader,
+  createUser,
+);
 usersRouter.patch(
   "/:uuid",
   authMiddleware(["admin", "user"]),
   authorizeUserUuid("uuid"),
+  userImageUploader,
   updateUser,
 );
 usersRouter.delete("/:uuid", authMiddleware(["admin"]), deleteUsers);

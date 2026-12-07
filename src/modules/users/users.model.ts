@@ -3,7 +3,7 @@ export interface IUserBody {
   email?: string | null;
   password: string;
   role: string;
-  image?: string;
+  image?: string | null;
   is_active?: boolean;
 }
 

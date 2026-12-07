@@ -8,13 +8,6 @@ import {
 import * as contentsService from "./contents.service";
 import { IContentResponse } from "../../shared/models/response.model";
 
-const getUuid = (uuid: string | undefined): string => {
-  if (!uuid) {
-    throw new AppError("NO_ID", "UUID must be provided", 400);
-  }
-  return uuid;
-};
-
 export const getAllContents = async (
   req: Request,
   res: Response<IContentResponse>,
@@ -35,7 +28,12 @@ export const getContentByUuid = async (
   req: Request<IContentParams>,
   res: Response<IContentResponse>,
 ) => {
-  const contents = await contentsService.findByUuid(getUuid(req.params.uuid));
+  const {uuid} = req.params;
+  if (!uuid) {
+    throw new AppError("NO_ID", "UUID must be provided", 400);
+  }
+
+  const contents = await contentsService.findByUuid(uuid);
   if (contents.length === 0) {
     throw new AppError("NOT_FOUND", "Content Not Found", 404);
   }
@@ -51,7 +49,8 @@ export const createContent = async (
   req: Request<{}, {}, IContentCreateBody>,
   res: Response<IContentResponse>,
 ) => {
-  const content = await contentsService.insert(req.body);
+  const files = !Array.isArray(req.files) ? req.files : undefined;
+  const content = await contentsService.insert(req.body, files);
   res.status(201).json({
     success: true,
     message: "Content Created Successfully.",
@@ -60,12 +59,19 @@ export const createContent = async (
 };
 
 export const updateContent = async (
-  req: Request<IContentParams, {}, IContentUpdateBody>,
+  req: Request<{uuid: string}, {}, IContentUpdateBody>,
   res: Response<IContentResponse>,
 ) => {
+  const { uuid } = req.params;
+  if (!uuid) {
+    throw new AppError("NO_ID", "UUID must be provided", 400);
+  }
+
+  const files = !Array.isArray(req.files) ? req.files : undefined;
   const content = await contentsService.update(
-    getUuid(req.params.uuid),
+    uuid,
     req.body,
+    files,
   );
   if (content.length === 0) {
     throw new AppError("NOT_FOUND", "Content Not Found", 404);
@@ -79,11 +85,16 @@ export const updateContent = async (
 };
 
 export const deactivateContent = async (
-  req: Request<IContentParams>,
+  req: Request<{uuid: string}>,
   res: Response<IContentResponse>,
 ) => {
+  const {uuid} = req.params;
+  if (!uuid) {
+    throw new AppError("NO_ID", "UUID must be provided", 400);
+  }
+
   const content = await contentsService.setActive(
-    getUuid(req.params.uuid),
+    uuid,
     false,
   );
   if (content.length === 0) {
@@ -98,11 +109,16 @@ export const deactivateContent = async (
 };
 
 export const restoreContent = async (
-  req: Request<IContentParams>,
+  req: Request<{uuid: string}>,
   res: Response<IContentResponse>,
 ) => {
+  const {uuid} = req.params;
+  if (!uuid) {
+    throw new AppError("NO_ID", "UUID must be provided", 400);
+  }
+
   const content = await contentsService.setActive(
-    getUuid(req.params.uuid),
+    uuid,
     true,
   );
   if (content.length === 0) {

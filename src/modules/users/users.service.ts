@@ -6,6 +6,7 @@ import { codePointLength } from "../../shared/helper/textValidation";
 import db from "../../shared/config/knex";
 import * as emailVerificationService from "../email-verification/email-verification.service";
 import * as emailVerificationRepository from "../email-verification/email-verification.repository";
+import { cloudinaryUploader } from "../../shared/helper/cloudinary";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const allowedCreateFields: (keyof IUserBody)[] = [
@@ -43,7 +44,10 @@ export const findByUuid = async (uuid: string) => {
   return await usersRepository.findByUuid(uuid);
 };
 
-export const insert = async (data: IUserBody) => {
+export const insert = async (
+  data: IUserBody,
+  file?: Express.Multer.File,
+) => {
   validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
@@ -58,7 +62,7 @@ export const insert = async (data: IUserBody) => {
     );
   }
 
-  const { password, username, email } = data;
+  const { username, email, password } = data;
 
   // 2. Required field validation
 
@@ -153,6 +157,16 @@ export const insert = async (data: IUserBody) => {
     password: hashedPassword,
   };
 
+  if (file) {
+    let imageUrl: string;
+    try {
+      imageUrl = await cloudinaryUploader(file, "users");
+    } catch {
+      throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
+    }
+    userData.image = imageUrl;
+  }
+
   const result = await db.transaction(async (trx) => {
     const [user] = await usersRepository.insert(userData, trx);
     if (!user) {
@@ -176,6 +190,7 @@ export const update = async (
   uuid: string,
   data: Partial<IUserBody>,
   requesterRole: string,
+  file?: Express.Multer.File,
 ) => {
   validateBodyObject(data);
 
@@ -191,8 +206,7 @@ export const update = async (
     );
   }
 
-  // 2. Empty payload validation
-  if (Object.keys(data).length === 0) {
+  if (Object.keys(data).length === 0 && !file) {
     throw new AppError("MISSING_FIELD", "No fields to update", 400);
   }
 
@@ -202,7 +216,6 @@ export const update = async (
 
   const updateData: Partial<IUserBody> = { ...data };
 
-  // 3. Username validation
   if (updateData.username !== undefined) {
     if (
       typeof updateData.username !== "string" ||
@@ -229,41 +242,32 @@ export const update = async (
     }
   }
 
-  // 4. Email validation
-  if (updateData.email !== undefined) {
-    if (updateData.email !== null) {
-      if (typeof updateData.email !== "string" || !updateData.email.trim()) {
-        throw new AppError(
-          "INVALID_EMAIL",
-          "Email must be a non-empty string",
-          400,
-        );
-      }
-
-      const normalizedEmail = updateData.email.trim();
-      if (!emailRegex.test(normalizedEmail)) {
-        throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-      }
-      if (codePointLength(normalizedEmail) > 255) {
-        throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-      }
-
-      const existingUser = await usersRepository.findExistingEmail(
-        normalizedEmail,
-        uuid,
+  if (updateData.email !== undefined && updateData.email !== null) {
+    if (typeof updateData.email !== "string" || !updateData.email.trim()) {
+      throw new AppError(
+        "INVALID_EMAIL",
+        "Email must be a non-empty string",
+        400,
       );
-
-      if (existingUser.length > 0) {
-        throw new AppError(
-          "EMAIL_ALREADY_EXISTS",
-          "Email already registered",
-          409,
-        );
-      }
-
-      updateData.email = normalizedEmail;
     }
 
+    const normalizedEmail = updateData.email.trim();
+    if (!emailRegex.test(normalizedEmail) || codePointLength(normalizedEmail) > 255) {
+      throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
+    }
+
+    const existingUser = await usersRepository.findExistingEmail(
+      normalizedEmail,
+      uuid,
+    );
+    if (existingUser.length > 0) {
+      throw new AppError(
+        "EMAIL_ALREADY_EXISTS",
+        "Email already registered",
+        409,
+      );
+    }
+    updateData.email = normalizedEmail;
   }
 
   if (
@@ -274,17 +278,9 @@ export const update = async (
     throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
   }
 
-  // 5. Password validation and hashing
   if (updateData.password !== undefined) {
-    if (typeof updateData.password !== "string") {
-      throw new AppError(
-        "INVALID_PASSWORD",
-        "Password must be between 8 and 50 characters and contain no whitespace",
-        400,
-      );
-    }
-
     if (
+      typeof updateData.password !== "string" ||
       codePointLength(updateData.password) < 8 ||
       codePointLength(updateData.password) > 50 ||
       /\s/u.test(updateData.password)
@@ -301,7 +297,6 @@ export const update = async (
         ? await usersRepository.findByUuid(uuid)
         : [];
     const usernameForPassword = updateData.username ?? existingUser?.username;
-
     if (usernameForPassword === updateData.password) {
       throw new AppError(
         "INVALID_PASSWORD",
@@ -313,15 +308,23 @@ export const update = async (
     updateData.password = await bcrypt.hash(updateData.password, 10);
   }
 
+  if (file) {
+    let imageUrl: string;
+    try {
+      imageUrl = await cloudinaryUploader(file, "users");
+    } catch {
+      throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
+    }
+    updateData.image = imageUrl;
+  }
+
   if (updateData.email === undefined) {
-    return await usersRepository.update(uuid, updateData);
+    return usersRepository.update(uuid, updateData);
   }
 
   const result = await db.transaction(async (trx) => {
     const [currentUser] = await usersRepository.findByUuid(uuid, trx, true);
-    if (!currentUser) {
-      return { user: [], verification: undefined };
-    }
+    if (!currentUser) return { user: [], verification: undefined };
 
     const emailChanged = (currentUser.email ?? null) !== updateData.email;
     const user = await usersRepository.update(
@@ -330,16 +333,11 @@ export const update = async (
       trx,
       emailChanged,
     );
-    if (user.length === 0) {
-      return { user, verification: undefined };
-    }
-
-    if (!emailChanged) {
+    if (user.length === 0 || !emailChanged) {
       return { user, verification: undefined };
     }
 
     await emailVerificationRepository.deleteByUserUuid(uuid, trx);
-
     const verification =
       updateData.email === null
         ? undefined
@@ -361,7 +359,6 @@ export const update = async (
 
 export const deleteUser = async (uuid: string) => {
   const affectedRows = await usersRepository.deleteUser(uuid);
-
   if (affectedRows === 0) {
     throw new AppError("NOT_FOUND", "User not found", 404);
   }

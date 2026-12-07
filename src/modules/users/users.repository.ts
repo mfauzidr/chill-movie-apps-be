@@ -208,13 +208,17 @@ export const update = async (
   return rows as Omit<IUser, "password">[];
 };
 
-export const deleteUser = async (uuid: string): Promise<number> => {
+export const deleteUser = async (
+  uuid: string,
+  trx?: Knex.Transaction,
+): Promise<number> => {
   const query = `
     DELETE FROM users
     WHERE uuid = ?
   `;
 
-  const [result] = await db.raw(query, [uuid]);
+  const executor = trx ?? db;
+  const [result] = await executor.raw(query, [uuid]);
   const { affectedRows } = result as ResultSetHeader;
 
   return affectedRows;
