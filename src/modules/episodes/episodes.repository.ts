@@ -7,13 +7,30 @@ const select =
   "SELECT id, season_id, title, episode_number, duration, created_at, updated_at FROM episodes";
 export const findAllBySeason = async (id: number): Promise<IEpisode[]> => {
   const [rows] = await db.raw(
-    `${select} WHERE season_id = ? ORDER BY episode_number`,
+    `SELECT e.id, e.season_id, e.title, e.episode_number, e.duration,
+            e.created_at, e.updated_at
+     FROM episodes e
+     INNER JOIN seasons s ON s.id = e.season_id
+     INNER JOIN contents c ON c.uuid = s.content_uuid
+     WHERE e.season_id = ? AND c.is_active = 1 ORDER BY e.episode_number`,
     [id],
   );
   return rows as IEpisode[];
 };
-export const findById = async (id: number): Promise<IEpisode[]> => {
-  const [rows] = await db.raw(`${select} WHERE id = ?`, [id]);
+export const findById = async (
+  id: number,
+  includeInactive = false,
+): Promise<IEpisode[]> => {
+  const activeCondition = includeInactive ? "" : " AND c.is_active = 1";
+  const [rows] = await db.raw(
+    `SELECT e.id, e.season_id, e.title, e.episode_number, e.duration,
+            e.created_at, e.updated_at
+     FROM episodes e
+     INNER JOIN seasons s ON s.id = e.season_id
+     INNER JOIN contents c ON c.uuid = s.content_uuid
+     WHERE e.id = ?${activeCondition}`,
+    [id],
+  );
   return rows as IEpisode[];
 };
 export const seasonExists = async (id: number): Promise<boolean> => {
@@ -78,7 +95,7 @@ export const update = async (
       `UPDATE episodes SET ${assignments.join(", ")}, updated_at = NOW() WHERE id = ?`,
       [...values, id],
     );
-  return findById(id);
+  return findById(id, true);
 };
 export const deleteById = async (id: number): Promise<number> => {
   const [result] = await db.raw("DELETE FROM episodes WHERE id = ?", [id]);

@@ -7,17 +7,15 @@ import db from "../../shared/config/knex";
 import * as emailVerificationService from "../email-verification/email-verification.service";
 import * as emailVerificationRepository from "../email-verification/email-verification.repository";
 import { cloudinaryUploader } from "../../shared/helper/cloudinary";
+import {
+  parseBooleanQueryParam,
+  parsePositiveIntegerQueryParam,
+  parseQueryObject,
+  validatePaginationOffset,
+} from "../../shared/helper/queryParsing";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const allowedCreateFields: (keyof IUserBody)[] = [
-  "username",
-  "email",
-  "password",
-  "role",
-  "image",
-  "is_active",
-];
-const allowedUpdateFields: (keyof IUserBody)[] = [
+const allowedUserFields: (keyof IUserBody)[] = [
   "username",
   "email",
   "password",
@@ -36,6 +34,66 @@ const validateBodyObject = (data: unknown): void => {
   }
 };
 
+const validateUsernameLength = (username: string, message: string): void => {
+  if (codePointLength(username) < 6 || codePointLength(username) > 50) {
+    throw new AppError("INVALID_USERNAME", message, 400);
+  }
+};
+
+const requireEmail = (value: unknown): string => {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new AppError(
+      "INVALID_EMAIL",
+      "Email must be a non-empty string",
+      400,
+    );
+  }
+  return value;
+};
+
+const normalizeEmail = (value: string): string => {
+  const email = value.trim();
+  if (!emailRegex.test(email) || codePointLength(email) > 255) {
+    throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
+  }
+  return email;
+};
+
+const validatePassword = (value: unknown): string => {
+  if (
+    typeof value !== "string" ||
+    codePointLength(value) < 8 ||
+    codePointLength(value) > 50 ||
+    /\s/u.test(value)
+  ) {
+    throw new AppError(
+      "INVALID_PASSWORD",
+      "Password must be between 8 and 50 characters and contain no whitespace",
+      400,
+    );
+  }
+  return value;
+};
+
+const validateRole = (role: unknown): void => {
+  if (role !== undefined && role !== "admin" && role !== "user") {
+    throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
+  }
+};
+
+const validateEmailIsUnique = async (
+  email: string,
+  excludedUuid?: string,
+): Promise<void> => {
+  const existingUser = await usersRepository.findExistingEmail(
+    email,
+    excludedUuid,
+  );
+  if (existingUser.length > 0) {
+    throw new AppError("EMAIL_ALREADY_EXISTS", "Email already registered", 409);
+  }
+};
+
 const userListFields = new Set([
   "role",
   "is_active",
@@ -49,65 +107,7 @@ const userListFields = new Set([
 const userSortFields = new Set<UserSortField>(["username", "created_at"]);
 
 const parseListQuery = (query: unknown): IUserListOptions => {
-  if (query === null || typeof query !== "object" || Array.isArray(query)) {
-    throw new AppError("INVALID_QUERY", "Invalid query parameters", 400);
-  }
-
-  const values = query as Record<string, unknown>;
-  for (const [key, value] of Object.entries(values)) {
-    if (!userListFields.has(key)) {
-      throw new AppError(
-        "INVALID_QUERY",
-        `Unknown query parameter: ${key}`,
-        400,
-      );
-    }
-    if (typeof value !== "string") {
-      throw new AppError(
-        "INVALID_QUERY",
-        `${key} must be provided once as a string`,
-        400,
-      );
-    }
-  }
-
-  const parsePositiveInteger = (
-    key: string,
-    fallback?: number,
-    maximum?: number,
-  ) => {
-    const raw = values[key];
-    if (raw === undefined && fallback !== undefined) return fallback;
-    if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
-      throw new AppError(
-        "INVALID_QUERY",
-        `${key} must be a positive integer`,
-        400,
-      );
-    }
-    const parsed = Number(raw);
-    if (
-      !Number.isSafeInteger(parsed) ||
-      parsed <= 0 ||
-      (maximum !== undefined && parsed > maximum)
-    ) {
-      const message =
-        maximum === undefined
-          ? `${key} must be a positive integer`
-          : `${key} must be between 1 and ${maximum}`;
-      throw new AppError("INVALID_QUERY", message, 400);
-    }
-    return parsed;
-  };
-
-  const parseBoolean = (key: string): boolean | undefined => {
-    const raw = values[key];
-    if (raw === undefined) return undefined;
-    if (raw !== "true" && raw !== "false") {
-      throw new AppError("INVALID_QUERY", `${key} must be true or false`, 400);
-    }
-    return raw === "true";
-  };
+  const values = parseQueryObject(query, userListFields);
 
   let role: "admin" | "user" | undefined;
   if (values.role !== undefined) {
@@ -158,17 +158,11 @@ const parseListQuery = (query: unknown): IUserListOptions => {
     sortOrder = values.sort_order;
   }
 
-  const isActive = parseBoolean("is_active");
-  const isVerified = parseBoolean("is_verified");
-  const page = parsePositiveInteger("page", 1);
-  const limit = parsePositiveInteger("limit", 20, 100);
-  if (!Number.isSafeInteger((page - 1) * limit)) {
-    throw new AppError(
-      "INVALID_QUERY",
-      "page and limit produce an invalid offset",
-      400,
-    );
-  }
+  const isActive = parseBooleanQueryParam(values, "is_active");
+  const isVerified = parseBooleanQueryParam(values, "is_verified");
+  const page = parsePositiveIntegerQueryParam(values, "page", 1);
+  const limit = parsePositiveIntegerQueryParam(values, "limit", 20, 100);
+  validatePaginationOffset(page, limit);
 
   return {
     ...(role !== undefined ? { role } : {}),
@@ -193,7 +187,7 @@ export const insert = async (data: IUserBody, file?: Express.Multer.File) => {
   validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
-    (field) => !allowedCreateFields.includes(field as keyof IUserBody),
+    (field) => !allowedUserFields.includes(field as keyof IUserBody),
   );
 
   if (invalidFields.length > 0) {
@@ -217,47 +211,17 @@ export const insert = async (data: IUserBody, file?: Express.Multer.File) => {
   }
   const normalizedUsername = username.trim();
 
-  if (
-    codePointLength(normalizedUsername) < 6 ||
-    codePointLength(normalizedUsername) > 50 ||
-    /\s/u.test(username)
-  ) {
-    throw new AppError(
-      "INVALID_USERNAME",
-      "Username must be between 6 and 50 characters and contain no whitespace",
-      400,
-    );
+  const usernameLengthError =
+    "Username must be between 6 and 50 characters and contain no whitespace";
+  validateUsernameLength(normalizedUsername, usernameLengthError);
+  if (/\s/u.test(username)) {
+    throw new AppError("INVALID_USERNAME", usernameLengthError, 400);
   }
 
-  if (typeof email !== "string" || !email.trim()) {
-    throw new AppError(
-      "INVALID_EMAIL",
-      "Email must be a non-empty string",
-      400,
-    );
-  }
+  const emailValue = requireEmail(email);
+  const normalizedPassword = validatePassword(password);
 
-  if (typeof password !== "string") {
-    throw new AppError(
-      "INVALID_PASSWORD",
-      "Password must be between 8 and 50 characters and contain no whitespace",
-      400,
-    );
-  }
-
-  if (
-    codePointLength(password) < 8 ||
-    codePointLength(password) > 50 ||
-    /\s/u.test(password)
-  ) {
-    throw new AppError(
-      "INVALID_PASSWORD",
-      "Password must be between 8 and 50 characters and contain no whitespace",
-      400,
-    );
-  }
-
-  if (username === password) {
+  if (username === normalizedPassword) {
     throw new AppError(
       "INVALID_PASSWORD",
       "Password must not match username",
@@ -265,37 +229,20 @@ export const insert = async (data: IUserBody, file?: Express.Multer.File) => {
     );
   }
 
-  // 3. Email format validation
-  if (!emailRegex.test(email.trim())) {
-    throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-  }
-  if (codePointLength(email.trim()) > 255) {
-    throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-  }
-
-  if (
-    data.role !== undefined &&
-    data.role !== "admin" &&
-    data.role !== "user"
-  ) {
-    throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
-  }
+  const normalizedEmail = normalizeEmail(emailValue);
+  validateRole(data.role);
 
   // 4. Duplicate email validation
-  const existingUser = await usersRepository.findExistingEmail(email.trim());
-
-  if (existingUser.length > 0) {
-    throw new AppError("EMAIL_ALREADY_EXISTS", "Email already registered", 409);
-  }
+  await validateEmailIsUnique(normalizedEmail);
 
   // 5. Password hashing
-  const hashedPassword = await bcrypt.hash(password, 10);
+  const hashedPassword = await bcrypt.hash(normalizedPassword, 10);
 
   // 6. Prepare data
   const userData = {
     ...data,
     username: username.trim(),
-    email: email.trim(),
+    email: normalizedEmail,
     password: hashedPassword,
   };
 
@@ -318,7 +265,7 @@ export const insert = async (data: IUserBody, file?: Express.Multer.File) => {
     const verification =
       await emailVerificationService.createVerificationRecord(
         user.uuid,
-        email.trim(),
+        normalizedEmail,
         trx,
       );
 
@@ -327,6 +274,45 @@ export const insert = async (data: IUserBody, file?: Express.Multer.File) => {
 
   await emailVerificationService.sendVerificationEmail(result.verification);
   return [result.user];
+};
+
+const updateEmailAndVerification = async (
+  uuid: string,
+  updateData: Partial<IUserBody>,
+) => {
+  const result = await db.transaction(async (trx) => {
+    const [currentUser] = await usersRepository.findByUuid(uuid, trx, true);
+    if (!currentUser) return { user: [], verification: undefined };
+
+    const emailChanged = (currentUser.email ?? null) !== updateData.email;
+    const user = await usersRepository.update(
+      uuid,
+      updateData,
+      trx,
+      emailChanged,
+    );
+    if (user.length === 0 || !emailChanged) {
+      return { user, verification: undefined };
+    }
+
+    await emailVerificationRepository.deleteByUserUuid(uuid, trx);
+    const verification =
+      updateData.email === null
+        ? undefined
+        : await emailVerificationService.createVerificationRecord(
+            uuid,
+            updateData.email as string,
+            trx,
+          );
+
+    return { user, verification };
+  });
+
+  if (result.verification) {
+    await emailVerificationService.sendVerificationEmail(result.verification);
+  }
+
+  return result.user;
 };
 
 export const update = async (
@@ -338,7 +324,7 @@ export const update = async (
   validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
-    (field) => !allowedUpdateFields.includes(field as keyof IUserBody),
+    (field) => !allowedUserFields.includes(field as keyof IUserBody),
   );
 
   if (invalidFields.length > 0) {
@@ -373,77 +359,29 @@ export const update = async (
     }
 
     updateData.username = updateData.username.trim();
-    if (
-      codePointLength(updateData.username) < 6 ||
-      codePointLength(updateData.username) > 50
-    ) {
-      throw new AppError(
-        "INVALID_USERNAME",
-        "Username must be between 6 and 50 characters",
-        400,
-      );
-    }
+    validateUsernameLength(
+      updateData.username,
+      "Username must be between 6 and 50 characters",
+    );
   }
 
   if (updateData.email !== undefined && updateData.email !== null) {
-    if (typeof updateData.email !== "string" || !updateData.email.trim()) {
-      throw new AppError(
-        "INVALID_EMAIL",
-        "Email must be a non-empty string",
-        400,
-      );
-    }
-
-    const normalizedEmail = updateData.email.trim();
-    if (
-      !emailRegex.test(normalizedEmail) ||
-      codePointLength(normalizedEmail) > 255
-    ) {
-      throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
-    }
-
-    const existingUser = await usersRepository.findExistingEmail(
-      normalizedEmail,
-      uuid,
-    );
-    if (existingUser.length > 0) {
-      throw new AppError(
-        "EMAIL_ALREADY_EXISTS",
-        "Email already registered",
-        409,
-      );
-    }
+    const normalizedEmail = normalizeEmail(requireEmail(updateData.email));
+    await validateEmailIsUnique(normalizedEmail, uuid);
     updateData.email = normalizedEmail;
   }
 
-  if (
-    updateData.role !== undefined &&
-    updateData.role !== "admin" &&
-    updateData.role !== "user"
-  ) {
-    throw new AppError("INVALID_ROLE", "Role must be admin or user", 400);
-  }
+  validateRole(updateData.role);
 
   if (updateData.password !== undefined) {
-    if (
-      typeof updateData.password !== "string" ||
-      codePointLength(updateData.password) < 8 ||
-      codePointLength(updateData.password) > 50 ||
-      /\s/u.test(updateData.password)
-    ) {
-      throw new AppError(
-        "INVALID_PASSWORD",
-        "Password must be between 8 and 50 characters and contain no whitespace",
-        400,
-      );
-    }
+    const password = validatePassword(updateData.password);
 
     const [existingUser] =
       updateData.username === undefined
         ? await usersRepository.findByUuid(uuid)
         : [];
     const usernameForPassword = updateData.username ?? existingUser?.username;
-    if (usernameForPassword === updateData.password) {
+    if (usernameForPassword === password) {
       throw new AppError(
         "INVALID_PASSWORD",
         "Password must not match username",
@@ -451,7 +389,7 @@ export const update = async (
       );
     }
 
-    updateData.password = await bcrypt.hash(updateData.password, 10);
+    updateData.password = await bcrypt.hash(password, 10);
   }
 
   if (file) {
@@ -468,39 +406,7 @@ export const update = async (
     return usersRepository.update(uuid, updateData);
   }
 
-  const result = await db.transaction(async (trx) => {
-    const [currentUser] = await usersRepository.findByUuid(uuid, trx, true);
-    if (!currentUser) return { user: [], verification: undefined };
-
-    const emailChanged = (currentUser.email ?? null) !== updateData.email;
-    const user = await usersRepository.update(
-      uuid,
-      updateData,
-      trx,
-      emailChanged,
-    );
-    if (user.length === 0 || !emailChanged) {
-      return { user, verification: undefined };
-    }
-
-    await emailVerificationRepository.deleteByUserUuid(uuid, trx);
-    const verification =
-      updateData.email === null
-        ? undefined
-        : await emailVerificationService.createVerificationRecord(
-            uuid,
-            updateData.email as string,
-            trx,
-          );
-
-    return { user, verification };
-  });
-
-  if (result.verification) {
-    await emailVerificationService.sendVerificationEmail(result.verification);
-  }
-
-  return result.user;
+  return updateEmailAndVerification(uuid, updateData);
 };
 
 export const deleteUser = async (uuid: string) => {

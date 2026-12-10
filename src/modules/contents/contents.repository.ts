@@ -139,8 +139,15 @@ export const findAll = async (
   };
 };
 
-export const findByUuid = async (uuid: string): Promise<IContent[]> => {
-  const [rows] = await db.raw(`${contentSelect} WHERE c.uuid = ?`, [uuid]);
+export const findByUuid = async (
+  uuid: string,
+  includeInactive = false,
+): Promise<IContent[]> => {
+  const activeCondition = includeInactive ? "" : " AND c.is_active = 1";
+  const [rows] = await db.raw(
+    `${contentSelect} WHERE c.uuid = ?${activeCondition}`,
+    [uuid],
+  );
   return rows as IContent[];
 };
 
@@ -337,5 +344,5 @@ export const setActive = async (
     "UPDATE contents SET is_active = ?, updated_at = NOW() WHERE uuid = ?",
     [isActive, uuid],
   );
-  return findByUuid(uuid);
+  return findByUuid(uuid, true);
 };

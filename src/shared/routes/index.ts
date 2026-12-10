@@ -53,6 +53,13 @@ router.use("/users/:user_uuid/watch-histories", watchHistoriesRouter);
 router.use("/users/:user_uuid/packages", userPackagesByUserRouter);
 router.use("/users/:user_uuid/orders", ordersByUserRouter);
 
+router.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Not Found",
+  });
+});
+
 router.use(globalErrorHandler);
 
 export default router;

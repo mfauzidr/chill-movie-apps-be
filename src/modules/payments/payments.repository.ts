@@ -84,7 +84,18 @@ export const updateStatus = async (
   status: IPaymentStatus,
 ): Promise<void> => {
   await trx.raw(
-    "UPDATE payments SET status = ?, updated_at = NOW() WHERE uuid = ?",
-    [status, uuid],
+    `UPDATE payments
+     SET status = ?,
+         paid_at = CASE
+           WHEN ? = 'paid' AND paid_at IS NULL THEN NOW()
+           ELSE paid_at
+         END,
+         expired_at = CASE
+           WHEN ? = 'expired' AND expired_at IS NULL THEN NOW()
+           ELSE expired_at
+         END,
+         updated_at = NOW()
+     WHERE uuid = ?`,
+    [status, status, status, uuid],
   );
 };

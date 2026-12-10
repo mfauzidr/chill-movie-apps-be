@@ -8,6 +8,12 @@ import {
 } from "./contents.model";
 import * as contentsRepository from "./contents.repository";
 import { cloudinaryUploader } from "../../shared/helper/cloudinary";
+import {
+  parseBooleanQueryParam,
+  parsePositiveIntegerQueryParam,
+  parseQueryObject,
+  validatePaginationOffset,
+} from "../../shared/helper/queryParsing";
 
 type ContentUploadFiles = Partial<
   Record<"poster" | "banner", Express.Multer.File[]>
@@ -232,65 +238,7 @@ const contentSortFields = new Set<ContentSortField>([
 ]);
 
 const parseListQuery = (query: unknown): IContentListOptions => {
-  if (query === null || typeof query !== "object" || Array.isArray(query)) {
-    throw new AppError("INVALID_QUERY", "Invalid query parameters", 400);
-  }
-
-  const values = query as Record<string, unknown>;
-  for (const [key, value] of Object.entries(values)) {
-    if (!contentListFields.has(key)) {
-      throw new AppError(
-        "INVALID_QUERY",
-        `Unknown query parameter: ${key}`,
-        400,
-      );
-    }
-    if (typeof value !== "string") {
-      throw new AppError(
-        "INVALID_QUERY",
-        `${key} must be provided once as a string`,
-        400,
-      );
-    }
-  }
-
-  const parsePositiveInteger = (
-    key: string,
-    fallback?: number,
-    maximum?: number,
-  ) => {
-    const raw = values[key];
-    if (raw === undefined && fallback !== undefined) return fallback;
-    if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
-      throw new AppError(
-        "INVALID_QUERY",
-        `${key} must be a positive integer`,
-        400,
-      );
-    }
-    const parsed = Number(raw);
-    if (
-      !Number.isSafeInteger(parsed) ||
-      parsed <= 0 ||
-      (maximum !== undefined && parsed > maximum)
-    ) {
-      const message =
-        maximum === undefined
-          ? `${key} must be a positive integer`
-          : `${key} must be between 1 and ${maximum}`;
-      throw new AppError("INVALID_QUERY", message, 400);
-    }
-    return parsed;
-  };
-
-  const parseBoolean = (key: string): boolean | undefined => {
-    const raw = values[key];
-    if (raw === undefined) return undefined;
-    if (raw !== "true" && raw !== "false") {
-      throw new AppError("INVALID_QUERY", `${key} must be true or false`, 400);
-    }
-    return raw === "true";
-  };
+  const values = parseQueryObject(query, contentListFields);
 
   let contentType: "movie" | "series" | undefined;
   if (values.content_type !== undefined) {
@@ -360,21 +308,17 @@ const parseListQuery = (query: unknown): IContentListOptions => {
   }
 
   const castId =
-    values.cast_id === undefined ? undefined : parsePositiveInteger("cast_id");
+    values.cast_id === undefined
+      ? undefined
+      : parsePositiveIntegerQueryParam(values, "cast_id");
   const producerId =
     values.producer_id === undefined
       ? undefined
-      : parsePositiveInteger("producer_id");
-  const isPremium = parseBoolean("is_premium");
-  const page = parsePositiveInteger("page", 1);
-  const limit = parsePositiveInteger("limit", 20, 100);
-  if (!Number.isSafeInteger((page - 1) * limit)) {
-    throw new AppError(
-      "INVALID_QUERY",
-      "page and limit produce an invalid offset",
-      400,
-    );
-  }
+      : parsePositiveIntegerQueryParam(values, "producer_id");
+  const isPremium = parseBooleanQueryParam(values, "is_premium");
+  const page = parsePositiveIntegerQueryParam(values, "page", 1);
+  const limit = parsePositiveIntegerQueryParam(values, "limit", 20, 100);
+  validatePaginationOffset(page, limit);
 
   return {
     ...(contentType !== undefined ? { content_type: contentType } : {}),

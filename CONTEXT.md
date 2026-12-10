@@ -10,7 +10,7 @@ The root router mounts these APIs without a version prefix. `GET /` is configure
 
 ## Source facts
 
-- Migrations under `src/shared/database/migrations` define 17 tables and their declared constraints. A table alone does not imply that an API exists.
+- Migrations under `src/shared/database/migrations` define 18 tables and their declared constraints. A table alone does not imply that an API exists.
 - Repositories use parameterized raw SQL. User reads omit passwords.
 - Success responses have `{ success: true, message, results? }`; `results` may be an object or array. Failures have `{ success: false, message }`.
 - Runtime and Knex CLI configuration use `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. The listener reads `PORT` and falls back to `8080`.

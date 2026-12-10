@@ -11,7 +11,6 @@ import { hashEmailVerificationToken } from "./email-verification.token";
 
 const verificationLifetimeMs = 30 * 60 * 1000;
 const resendCooldownMs = 60 * 1000;
-const failedDeliveryUserUuids = new Set<string>();
 
 export interface IVerificationEmailDelivery {
   user_uuid: string;
@@ -48,9 +47,7 @@ export const sendVerificationEmail = async (
       to: delivery.email,
       ...template,
     });
-    failedDeliveryUserUuids.delete(delivery.user_uuid);
   } catch {
-    failedDeliveryUserUuids.add(delivery.user_uuid);
     logger.warn("Email verification delivery failed");
     throw new AppError(
       "EMAIL_DELIVERY_FAILED",
@@ -162,7 +159,7 @@ export const resendVerification = async (user_uuid: string): Promise<void> => {
       trx,
       true,
     );
-    if (existing && !failedDeliveryUserUuids.has(user_uuid)) {
+    if (existing) {
       const createdAt = new Date(existing.created_at).getTime();
       if (
         Number.isFinite(createdAt) &&

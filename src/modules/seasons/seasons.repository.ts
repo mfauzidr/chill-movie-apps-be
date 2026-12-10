@@ -6,13 +6,25 @@ import { ISeason, ISeasonBody } from "./seasons.model";
 const select =
   "SELECT id, content_uuid, name, created_at, updated_at FROM seasons";
 export const findAllByContent = async (uuid: string): Promise<ISeason[]> => {
-  const [rows] = await db.raw(`${select} WHERE content_uuid = ? ORDER BY id`, [
-    uuid,
-  ]);
+  const [rows] = await db.raw(
+    `SELECT s.id, s.content_uuid, s.name, s.created_at, s.updated_at
+     FROM seasons s INNER JOIN contents c ON c.uuid = s.content_uuid
+     WHERE s.content_uuid = ? AND c.is_active = 1 ORDER BY s.id`,
+    [uuid],
+  );
   return rows as ISeason[];
 };
-export const findById = async (id: number): Promise<ISeason[]> => {
-  const [rows] = await db.raw(`${select} WHERE id = ?`, [id]);
+export const findById = async (
+  id: number,
+  includeInactive = false,
+): Promise<ISeason[]> => {
+  const activeCondition = includeInactive ? "" : " AND c.is_active = 1";
+  const [rows] = await db.raw(
+    `SELECT s.id, s.content_uuid, s.name, s.created_at, s.updated_at
+     FROM seasons s INNER JOIN contents c ON c.uuid = s.content_uuid
+     WHERE s.id = ?${activeCondition}`,
+    [id],
+  );
   return rows as ISeason[];
 };
 export const contentIsSeries = async (uuid: string): Promise<boolean> => {
@@ -55,7 +67,7 @@ export const update = async (
     data.name,
     id,
   ]);
-  return findById(id);
+  return findById(id, true);
 };
 export const deleteById = async (id: number): Promise<number> => {
   const [result] = await db.raw("DELETE FROM seasons WHERE id = ?", [id]);
