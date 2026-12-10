@@ -188,10 +188,11 @@ export const upsert = async (
       [user_uuid, content_uuid, data.episode_id ?? null, progress_seconds],
     );
 
-    return findRows("wh.user_uuid = ? AND wh.content_uuid = ?", [
-      user_uuid,
-      content_uuid,
-    ], trx);
+    return findRows(
+      "wh.user_uuid = ? AND wh.content_uuid = ?",
+      [user_uuid, content_uuid],
+      trx,
+    );
   });
 
 export const deleteByUserAndContent = async (

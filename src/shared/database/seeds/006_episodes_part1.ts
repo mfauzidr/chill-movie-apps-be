@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 type EpisodeSeed = {
@@ -51,7 +50,12 @@ const episodes: EpisodeSeed[] = [
   { seasonId: 2, episodeNumber: 1, title: "Dream", duration: 25 },
   { seasonId: 2, episodeNumber: 2, title: "Monster", duration: 24 },
   { seasonId: 2, episodeNumber: 3, title: "Soccer's Zero", duration: 24 },
-  { seasonId: 2, episodeNumber: 4, title: "Premonition and Intuition", duration: 23 },
+  {
+    seasonId: 2,
+    episodeNumber: 4,
+    title: "Premonition and Intuition",
+    duration: 23,
+  },
 
   // ==========================================
   // Duty After School - Season 1 (Full)
@@ -70,7 +74,12 @@ const episodes: EpisodeSeed[] = [
   // ==========================================
   // Happiness - Season 1 (Partial)
   // ==========================================
-  { seasonId: 8, episodeNumber: 1, title: "Public Rental Apartment", duration: 61 },
+  {
+    seasonId: 8,
+    episodeNumber: 1,
+    title: "Public Rental Apartment",
+    duration: 61,
+  },
   { seasonId: 8, episodeNumber: 2, title: "Thirsty Patients", duration: 67 },
   { seasonId: 8, episodeNumber: 3, title: "Locked In", duration: 63 },
 
@@ -79,51 +88,118 @@ const episodes: EpisodeSeed[] = [
   // ==========================================
   { seasonId: 16, episodeNumber: 1, title: "Pilot", duration: 31 },
   { seasonId: 16, episodeNumber: 2, title: "Biscuits", duration: 29 },
-  { seasonId: 16, episodeNumber: 3, title: "Trent Crimm: The Independent", duration: 30 },
+  {
+    seasonId: 16,
+    episodeNumber: 3,
+    title: "Trent Crimm: The Independent",
+    duration: 30,
+  },
   { seasonId: 16, episodeNumber: 4, title: "For the Children", duration: 34 },
   { seasonId: 16, episodeNumber: 5, title: "Tan Lines", duration: 31 },
   { seasonId: 16, episodeNumber: 6, title: "Two Aces", duration: 32 },
-  { seasonId: 16, episodeNumber: 7, title: "Make Rebecca Great Again", duration: 32 },
+  {
+    seasonId: 16,
+    episodeNumber: 7,
+    title: "Make Rebecca Great Again",
+    duration: 32,
+  },
   { seasonId: 16, episodeNumber: 8, title: "The Diamond Dogs", duration: 30 },
   { seasonId: 16, episodeNumber: 9, title: "All Apologies", duration: 31 },
-  { seasonId: 16, episodeNumber: 10, title: "The Hope That Kills You", duration: 34 },
+  {
+    seasonId: 16,
+    episodeNumber: 10,
+    title: "The Hope That Kills You",
+    duration: 34,
+  },
 
   // ==========================================
   // Ted Lasso - Season 2 (Full)
   // ==========================================
   { seasonId: 17, episodeNumber: 1, title: "Goodbye Earl", duration: 34 },
   { seasonId: 17, episodeNumber: 2, title: "Lavender", duration: 33 },
-  { seasonId: 17, episodeNumber: 3, title: "Do the Right-est Thing", duration: 36 },
+  {
+    seasonId: 17,
+    episodeNumber: 3,
+    title: "Do the Right-est Thing",
+    duration: 36,
+  },
   { seasonId: 17, episodeNumber: 4, title: "Carol of the Bells", duration: 30 },
   { seasonId: 17, episodeNumber: 5, title: "Rainbow", duration: 38 },
   { seasonId: 17, episodeNumber: 6, title: "The Signal", duration: 35 },
   { seasonId: 17, episodeNumber: 7, title: "Headspace", duration: 35 },
   { seasonId: 17, episodeNumber: 8, title: "Man City", duration: 45 },
   { seasonId: 17, episodeNumber: 9, title: "Beard After Hours", duration: 43 },
-  { seasonId: 17, episodeNumber: 10, title: "No Weddings and a Funeral", duration: 46 },
-  { seasonId: 17, episodeNumber: 11, title: "Midnight Train to Royston", duration: 42 },
-  { seasonId: 17, episodeNumber: 12, title: "Inverting the Pyramid of Success", duration: 49 },
+  {
+    seasonId: 17,
+    episodeNumber: 10,
+    title: "No Weddings and a Funeral",
+    duration: 46,
+  },
+  {
+    seasonId: 17,
+    episodeNumber: 11,
+    title: "Midnight Train to Royston",
+    duration: 42,
+  },
+  {
+    seasonId: 17,
+    episodeNumber: 12,
+    title: "Inverting the Pyramid of Success",
+    duration: 49,
+  },
 
   // ==========================================
   // Ted Lasso - Season 3 (Full)
   // ==========================================
-  { seasonId: 18, episodeNumber: 1, title: "Smells Like Mean Spirit", duration: 43 },
-  { seasonId: 18, episodeNumber: 2, title: "(I Don't Want to Go to) Chelsea", duration: 47 },
+  {
+    seasonId: 18,
+    episodeNumber: 1,
+    title: "Smells Like Mean Spirit",
+    duration: 43,
+  },
+  {
+    seasonId: 18,
+    episodeNumber: 2,
+    title: "(I Don't Want to Go to) Chelsea",
+    duration: 47,
+  },
   { seasonId: 18, episodeNumber: 3, title: "4-5-1", duration: 47 },
   { seasonId: 18, episodeNumber: 4, title: "Big Week", duration: 49 },
   { seasonId: 18, episodeNumber: 5, title: "Signs", duration: 50 },
   { seasonId: 18, episodeNumber: 6, title: "Sunflowers", duration: 63 },
-  { seasonId: 18, episodeNumber: 7, title: "The Strings That Bind Us", duration: 58 },
-  { seasonId: 18, episodeNumber: 8, title: "We'll Never Have Paris", duration: 54 },
-  { seasonId: 18, episodeNumber: 9, title: "La Locker Room Aux Folles", duration: 44 },
-  { seasonId: 18, episodeNumber: 10, title: "International Break", duration: 64 },
+  {
+    seasonId: 18,
+    episodeNumber: 7,
+    title: "The Strings That Bind Us",
+    duration: 58,
+  },
+  {
+    seasonId: 18,
+    episodeNumber: 8,
+    title: "We'll Never Have Paris",
+    duration: 54,
+  },
+  {
+    seasonId: 18,
+    episodeNumber: 9,
+    title: "La Locker Room Aux Folles",
+    duration: 44,
+  },
+  {
+    seasonId: 18,
+    episodeNumber: 10,
+    title: "International Break",
+    duration: 64,
+  },
   { seasonId: 18, episodeNumber: 11, title: "Mom City", duration: 69 },
   { seasonId: 18, episodeNumber: 12, title: "So Long, Farewell", duration: 75 },
 ];
 
 export async function seed(knex: Knex): Promise<void> {
-  const existingEpisodes = await knex("episodes")
-    .select("season_id", "episode_number");
+  const existingEpisodes = await knex("episodes").select(
+    "season_id",
+    "episode_number",
+  );
 
   const existingKeys = new Set(
     existingEpisodes.map(
@@ -133,9 +209,7 @@ export async function seed(knex: Knex): Promise<void> {
 
   const newEpisodes = episodes.filter(
     (episode) =>
-      !existingKeys.has(
-        `${episode.seasonId}-${episode.episodeNumber}`,
-      ),
+      !existingKeys.has(`${episode.seasonId}-${episode.episodeNumber}`),
   );
 
   if (newEpisodes.length === 0) {

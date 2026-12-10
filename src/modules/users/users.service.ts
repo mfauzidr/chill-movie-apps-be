@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/helper/appError";
-import { IUserBody } from "./users.model";
+import { IUserBody, IUserListOptions, UserSortField } from "./users.model";
 import * as usersRepository from "./users.repository";
 import bcrypt from "bcrypt";
 import { codePointLength } from "../../shared/helper/textValidation";
@@ -36,18 +36,160 @@ const validateBodyObject = (data: unknown): void => {
   }
 };
 
-export const findAll = async () => {
-  return await usersRepository.findAll();
+const userListFields = new Set([
+  "role",
+  "is_active",
+  "is_verified",
+  "search",
+  "sort_by",
+  "sort_order",
+  "page",
+  "limit",
+]);
+const userSortFields = new Set<UserSortField>(["username", "created_at"]);
+
+const parseListQuery = (query: unknown): IUserListOptions => {
+  if (query === null || typeof query !== "object" || Array.isArray(query)) {
+    throw new AppError("INVALID_QUERY", "Invalid query parameters", 400);
+  }
+
+  const values = query as Record<string, unknown>;
+  for (const [key, value] of Object.entries(values)) {
+    if (!userListFields.has(key)) {
+      throw new AppError(
+        "INVALID_QUERY",
+        `Unknown query parameter: ${key}`,
+        400,
+      );
+    }
+    if (typeof value !== "string") {
+      throw new AppError(
+        "INVALID_QUERY",
+        `${key} must be provided once as a string`,
+        400,
+      );
+    }
+  }
+
+  const parsePositiveInteger = (
+    key: string,
+    fallback?: number,
+    maximum?: number,
+  ) => {
+    const raw = values[key];
+    if (raw === undefined && fallback !== undefined) return fallback;
+    if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
+      throw new AppError(
+        "INVALID_QUERY",
+        `${key} must be a positive integer`,
+        400,
+      );
+    }
+    const parsed = Number(raw);
+    if (
+      !Number.isSafeInteger(parsed) ||
+      parsed <= 0 ||
+      (maximum !== undefined && parsed > maximum)
+    ) {
+      const message =
+        maximum === undefined
+          ? `${key} must be a positive integer`
+          : `${key} must be between 1 and ${maximum}`;
+      throw new AppError("INVALID_QUERY", message, 400);
+    }
+    return parsed;
+  };
+
+  const parseBoolean = (key: string): boolean | undefined => {
+    const raw = values[key];
+    if (raw === undefined) return undefined;
+    if (raw !== "true" && raw !== "false") {
+      throw new AppError("INVALID_QUERY", `${key} must be true or false`, 400);
+    }
+    return raw === "true";
+  };
+
+  let role: "admin" | "user" | undefined;
+  if (values.role !== undefined) {
+    if (values.role !== "admin" && values.role !== "user") {
+      throw new AppError("INVALID_QUERY", "role must be admin or user", 400);
+    }
+    role = values.role;
+  }
+
+  const search = values.search;
+  if (
+    search !== undefined &&
+    (typeof search !== "string" ||
+      codePointLength(search.trim()) < 3 ||
+      codePointLength(search.trim()) > 50)
+  ) {
+    throw new AppError(
+      "INVALID_QUERY",
+      "search must be between 3 and 50 characters after trimming",
+      400,
+    );
+  }
+
+  let sortBy: UserSortField | undefined;
+  if (values.sort_by !== undefined) {
+    if (!userSortFields.has(values.sort_by as UserSortField)) {
+      throw new AppError(
+        "INVALID_QUERY",
+        "sort_by must be username or created_at",
+        400,
+      );
+    }
+    sortBy = values.sort_by as UserSortField;
+  }
+
+  let sortOrder: "asc" | "desc" = "asc";
+  if (values.sort_order !== undefined) {
+    if (
+      !sortBy ||
+      (values.sort_order !== "asc" && values.sort_order !== "desc")
+    ) {
+      throw new AppError(
+        "INVALID_QUERY",
+        "sort_order requires sort_by and must be asc or desc",
+        400,
+      );
+    }
+    sortOrder = values.sort_order;
+  }
+
+  const isActive = parseBoolean("is_active");
+  const isVerified = parseBoolean("is_verified");
+  const page = parsePositiveInteger("page", 1);
+  const limit = parsePositiveInteger("limit", 20, 100);
+  if (!Number.isSafeInteger((page - 1) * limit)) {
+    throw new AppError(
+      "INVALID_QUERY",
+      "page and limit produce an invalid offset",
+      400,
+    );
+  }
+
+  return {
+    ...(role !== undefined ? { role } : {}),
+    ...(isActive !== undefined ? { is_active: isActive } : {}),
+    ...(isVerified !== undefined ? { is_verified: isVerified } : {}),
+    ...(typeof search === "string" ? { search: search.trim() } : {}),
+    ...(sortBy !== undefined ? { sort_by: sortBy } : {}),
+    sort_order: sortOrder,
+    page,
+    limit,
+  };
 };
+
+export const findAll = async (query: unknown) =>
+  usersRepository.findAll(parseListQuery(query));
 
 export const findByUuid = async (uuid: string) => {
   return await usersRepository.findByUuid(uuid);
 };
 
-export const insert = async (
-  data: IUserBody,
-  file?: Express.Multer.File,
-) => {
+export const insert = async (data: IUserBody, file?: Express.Multer.File) => {
   validateBodyObject(data);
 
   const invalidFields = Object.keys(data).filter(
@@ -173,11 +315,12 @@ export const insert = async (
       throw new Error("Created user could not be retrieved");
     }
 
-    const verification = await emailVerificationService.createVerificationRecord(
-      user.uuid,
-      email.trim(),
-      trx,
-    );
+    const verification =
+      await emailVerificationService.createVerificationRecord(
+        user.uuid,
+        email.trim(),
+        trx,
+      );
 
     return { user, verification };
   });
@@ -252,7 +395,10 @@ export const update = async (
     }
 
     const normalizedEmail = updateData.email.trim();
-    if (!emailRegex.test(normalizedEmail) || codePointLength(normalizedEmail) > 255) {
+    if (
+      !emailRegex.test(normalizedEmail) ||
+      codePointLength(normalizedEmail) > 255
+    ) {
       throw new AppError("INVALID_EMAIL", "Invalid email format", 400);
     }
 

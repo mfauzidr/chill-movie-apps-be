@@ -64,8 +64,9 @@ export const authMiddleware =
               return next(new AppError("FORBIDDEN", "Forbidden", 403));
             }
 
-            (req as Request<AppParams> & { userPayload?: IPayload }).userPayload =
-              userPayload;
+            (
+              req as Request<AppParams> & { userPayload?: IPayload }
+            ).userPayload = userPayload;
             return next();
           })
           .catch((error) => next(error));
@@ -73,15 +74,15 @@ export const authMiddleware =
     );
   };
 
-export const authorizeUserUuid = (paramName: string) =>
+export const authorizeUserUuid =
+  (paramName: string) =>
   (
     req: Request<AppParams>,
     res: Response<IAuthResponse>,
     next: NextFunction,
   ) => {
-    const userPayload = (
-      req as Request<AppParams> & { userPayload?: IPayload }
-    ).userPayload;
+    const userPayload = (req as Request<AppParams> & { userPayload?: IPayload })
+      .userPayload;
     const params = req.params as Record<string, string>;
 
     if (!userPayload) {

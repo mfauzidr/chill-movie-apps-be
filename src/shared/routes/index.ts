@@ -32,7 +32,7 @@ import {
 const router = Router();
 router.use(requestLogger);
 
-router.use("/auth", authRouter)
+router.use("/auth", authRouter);
 
 router.use("/users", usersRouter);
 router.use("/genres", genresRouter);

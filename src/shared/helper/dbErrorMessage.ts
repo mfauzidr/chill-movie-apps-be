@@ -1,4 +1,3 @@
-
 interface DatabaseError {
   code?: string;
   message?: string;
@@ -20,8 +19,7 @@ export const getDbErrorMessage = (err: DatabaseError): string => {
         .pop();
 
       if (field) {
-        const formattedField =
-          field.charAt(0).toUpperCase() + field.slice(1);
+        const formattedField = field.charAt(0).toUpperCase() + field.slice(1);
 
         return `${formattedField} already exists.`;
       }

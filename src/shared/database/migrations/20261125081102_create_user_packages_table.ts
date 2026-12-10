@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -19,15 +18,9 @@ export async function up(knex: Knex): Promise<void> {
 
     table.timestamp("updated_at").nullable().defaultTo(null);
 
-    table.index(
-      ["user_uuid", "status"],
-      "idx_user_packages_user_status"
-    );
+    table.index(["user_uuid", "status"], "idx_user_packages_user_status");
 
-    table.index(
-      ["package_uuid"],
-      "idx_user_packages_package_uuid"
-    );
+    table.index(["package_uuid"], "idx_user_packages_package_uuid");
 
     table
       .foreign("user_uuid", "user_packages_ibfk_1")
@@ -39,16 +32,12 @@ export async function up(knex: Knex): Promise<void> {
       .references("uuid")
       .inTable("packages");
 
-    table.check(
-      "end_date > start_date",
-      [],
-      "chk_user_packages_date_range"
-    );
+    table.check("end_date > start_date", [], "chk_user_packages_date_range");
 
     table.check(
       "status IN ('active', 'expired', 'cancelled')",
       [],
-      "chk_user_packages_status"
+      "chk_user_packages_status",
     );
   });
 }

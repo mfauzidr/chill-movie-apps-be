@@ -7,7 +7,8 @@ const cloudSecret = process.env.CLOUD_SECRET?.trim();
 const invalidSettings: string[] = [];
 if (!cloudName || /\s/u.test(cloudName)) invalidSettings.push("CLOUD_NAME");
 if (!cloudKey || /\s/u.test(cloudKey)) invalidSettings.push("CLOUD_KEY");
-if (!cloudSecret || /\s/u.test(cloudSecret)) invalidSettings.push("CLOUD_SECRET");
+if (!cloudSecret || /\s/u.test(cloudSecret))
+  invalidSettings.push("CLOUD_SECRET");
 
 if (invalidSettings.length > 0) {
   throw new Error(`Invalid Cloudinary settings: ${invalidSettings.join(", ")}`);

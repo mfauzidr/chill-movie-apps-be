@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 const contentGenreMap: Record<string, string[]> = {
@@ -6,11 +5,7 @@ const contentGenreMap: Record<string, string[]> = {
   "All of Us Are Dead": ["Mystery", "Crime", "Fantasy"],
   "Blue Lock": ["Anime", "Sport"],
   "A Man Called Otto": ["Drama", "Comedy", "Romance"],
-  "Dr. Strange: Multiverse of Madness": [
-    "Action",
-    "Fantasy",
-    "Adventure",
-  ],
+  "Dr. Strange: Multiverse of Madness": ["Action", "Fantasy", "Adventure"],
   "Duty After School": ["Action", "Drama", "Science Fiction"],
   Suzume: ["Anime", "Fantasy", "Adventure"],
   "Jurrasic World": ["Action", "Adventure", "Science Fiction"],
@@ -18,11 +13,7 @@ const contentGenreMap: Record<string, string[]> = {
   "Big Hero 6": ["Animation", "Action", "Comedy"],
   "The Little Mermaid": ["Fantasy", "Musical", "Adventure"],
   "The Tomorrow War": ["Action", "Science Fiction", "Adventure"],
-  "Ant-Man and the Wasp: Quantumania": [
-    "Action",
-    "Fantasy",
-    "Adventure",
-  ],
+  "Ant-Man and the Wasp: Quantumania": ["Action", "Fantasy", "Adventure"],
   "Guardians of the Galaxy": ["Action", "Comedy", "Science Fiction"],
   "Alice in Borderland": ["Action", "Mystery", "Thriller"],
   Avatar: ["Action", "Fantasy", "Adventure"],
@@ -35,11 +26,7 @@ const contentGenreMap: Record<string, string[]> = {
   "My Hero Academia": ["Anime", "Action", "Adventure"],
   Missing: ["Mystery", "Thriller", "Drama"],
   Rio: ["Animation", "Comedy", "Adventure"],
-  "Spider-Man: Across the Spider-Verse": [
-    "Animation",
-    "Action",
-    "Adventure",
-  ],
+  "Spider-Man: Across the Spider-Verse": ["Animation", "Action", "Adventure"],
   "Stuart Little": ["Animation", "Comedy", "Adventure"],
   "Ted Lasso": ["Comedy", "Drama", "Sport"],
   "The Batman": ["Action", "Crime", "Drama"],
@@ -51,25 +38,23 @@ export async function seed(knex: Knex): Promise<void> {
   const genres = await knex("genres").select("id", "name");
   const existingRelations = await knex("content_genres").select(
     "content_uuid",
-    "genre_id"
+    "genre_id",
   );
 
   const contentMap = new Map(
-    contents.map((content) => [content.title, content.uuid])
+    contents.map((content) => [content.title, content.uuid]),
   );
 
-  const genreMap = new Map(
-    genres.map((genre) => [genre.name, genre.id])
-  );
+  const genreMap = new Map(genres.map((genre) => [genre.name, genre.id]));
 
   const existingKeys = new Set(
     existingRelations.map(
-      (relation) => `${relation.content_uuid}:${relation.genre_id}`
-    )
+      (relation) => `${relation.content_uuid}:${relation.genre_id}`,
+    ),
   );
 
-  const newRelations = Object.entries(contentGenreMap).flatMap(
-    ([title, genreNames]) => {
+  const newRelations = Object.entries(contentGenreMap)
+    .flatMap(([title, genreNames]) => {
       const contentUuid = contentMap.get(title);
 
       if (!contentUuid) {
@@ -88,13 +73,11 @@ export async function seed(knex: Knex): Promise<void> {
           genre_id: genreId,
         };
       });
-    }
-  ).filter(
-    (relation) =>
-      !existingKeys.has(
-        `${relation.content_uuid}:${relation.genre_id}`
-      )
-  );
+    })
+    .filter(
+      (relation) =>
+        !existingKeys.has(`${relation.content_uuid}:${relation.genre_id}`),
+    );
 
   if (newRelations.length === 0) {
     console.log("Content genres seed skipped: all relations already exist.");
@@ -104,6 +87,6 @@ export async function seed(knex: Knex): Promise<void> {
   await knex("content_genres").insert(newRelations);
 
   console.log(
-    `Content genres seed completed: ${newRelations.length} relations inserted.`
+    `Content genres seed completed: ${newRelations.length} relations inserted.`,
   );
 }

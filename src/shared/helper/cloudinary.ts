@@ -32,4 +32,3 @@ export const cloudinaryUploader = async (
 
   return result.secure_url;
 };
-

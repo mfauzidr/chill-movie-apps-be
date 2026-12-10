@@ -1,6 +1,7 @@
 import { AppError } from "./appError";
 
-export const codePointLength = (value: string): number => Array.from(value).length;
+export const codePointLength = (value: string): number =>
+  Array.from(value).length;
 
 export const parsePositiveIntegerId = (
   rawId: string | undefined,

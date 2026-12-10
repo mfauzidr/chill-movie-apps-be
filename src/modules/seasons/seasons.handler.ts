@@ -11,13 +11,11 @@ export const getSeasonsByContent = async (
   res: Response<ISeasonResponse>,
 ) => {
   const results = await service.findAllByContent(req.params.content_uuid);
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Seasons Retrieved Successfully.",
-      results,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Seasons Retrieved Successfully.",
+    results,
+  });
 };
 export const getSeasonById = async (
   req: Request<{ id: string }>,
@@ -25,13 +23,11 @@ export const getSeasonById = async (
 ) => {
   const results = await service.findById(req.params.id);
   if (!results.length) notFound();
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Season Retrieved Successfully.",
-      results,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Season Retrieved Successfully.",
+    results,
+  });
 };
 export const createSeason = async (
   req: Request<{ content_uuid: string }>,

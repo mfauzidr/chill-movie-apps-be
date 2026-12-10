@@ -1,4 +1,28 @@
 export type ContentType = "movie" | "series";
+export type ContentSortField = "title" | "release_date" | "created_at";
+export type SortOrder = "asc" | "desc";
+
+export interface IContentListOptions {
+  content_type?: ContentType;
+  genre?: string;
+  cast_id?: number;
+  producer_id?: number;
+  is_premium?: boolean;
+  search?: string;
+  sort_by?: ContentSortField;
+  sort_order: SortOrder;
+  page: number;
+  limit: number;
+}
+
+export interface IContentListResult {
+  records: IContent[];
+  total_count: number;
+  filtered_count: number;
+  current_page: number;
+  per_page: number;
+  total_pages: number;
+}
 
 export interface IContentCreateBody {
   title: string;

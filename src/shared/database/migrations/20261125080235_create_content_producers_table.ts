@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -8,15 +7,9 @@ export async function up(knex: Knex): Promise<void> {
     table.specificType("content_uuid", "CHAR(36)").notNullable();
     table.integer("producer_id").notNullable();
 
-    table.unique(
-      ["content_uuid", "producer_id"],
-      "uq_content_producers"
-    );
+    table.unique(["content_uuid", "producer_id"], "uq_content_producers");
 
-    table.index(
-      ["producer_id"],
-      "idx_content_producers_producer_id"
-    );
+    table.index(["producer_id"], "idx_content_producers_producer_id");
 
     table
       .foreign("content_uuid", "content_producers_ibfk_1")

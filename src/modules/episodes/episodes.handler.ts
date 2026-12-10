@@ -11,13 +11,11 @@ export const getEpisodesBySeason = async (
   res: Response<IEpisodeResponse>,
 ) => {
   const results = await service.findAllBySeason(req.params.season_id);
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Episodes Retrieved Successfully.",
-      results,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Episodes Retrieved Successfully.",
+    results,
+  });
 };
 export const getEpisodeById = async (
   req: Request<{ id: string }>,
@@ -25,13 +23,11 @@ export const getEpisodeById = async (
 ) => {
   const results = await service.findById(req.params.id);
   if (!results.length) notFound();
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Episode Retrieved Successfully.",
-      results,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Episode Retrieved Successfully.",
+    results,
+  });
 };
 export const createEpisode = async (
   req: Request<{ season_id: string }>,

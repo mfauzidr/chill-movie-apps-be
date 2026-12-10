@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -15,10 +14,7 @@ export async function up(knex: Knex): Promise<void> {
 
     table.timestamp("updated_at").nullable().defaultTo(null);
 
-    table.unique(
-      ["content_uuid", "name"],
-      "uq_seasons_content_name"
-    );
+    table.unique(["content_uuid", "name"], "uq_seasons_content_name");
 
     table
       .foreign("content_uuid", "seasons_ibfk_1")

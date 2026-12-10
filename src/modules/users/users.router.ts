@@ -21,12 +21,7 @@ usersRouter.get(
   authorizeUserUuid("uuid"),
   getUserByUuid,
 );
-usersRouter.post(
-  "/",
-  authMiddleware(["admin"]),
-  userImageUploader,
-  createUser,
-);
+usersRouter.post("/", authMiddleware(["admin"]), userImageUploader, createUser);
 usersRouter.patch(
   "/:uuid",
   authMiddleware(["admin", "user"]),

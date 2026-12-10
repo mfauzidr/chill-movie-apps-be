@@ -20,8 +20,17 @@ interface IBasicResponse {
   warning?: string;
 }
 
+export interface IPaginationMeta {
+  total_count: number;
+  filtered_count: number;
+  current_page: number;
+  per_page: number;
+  total_pages: number;
+}
+
 export interface IUserResponse extends IBasicResponse {
   results?: Omit<IUser, "password">[];
+  meta?: IPaginationMeta;
 }
 
 export interface IGenreResponse extends IBasicResponse {
@@ -38,6 +47,7 @@ export interface ICastResponse extends IBasicResponse {
 
 export interface IContentResponse extends IBasicResponse {
   results?: IContent[];
+  meta?: IPaginationMeta;
 }
 
 export interface IPackageResponse extends IBasicResponse {

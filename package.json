@@ -14,7 +14,9 @@
     "migrate:list": "npm run knex -- migrate:list",
     "migrate:make": "npm run knex -- migrate:make",
     "seed": "npm run knex -- seed:run",
-    "seed:make": "npm run knex -- seed:make"
+    "seed:make": "npm run knex -- seed:make",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "repository": {
     "type": "git",
@@ -52,6 +54,7 @@
     "@types/node": "^26.6.6",
     "@types/nodemailer": "^8.0.2",
     "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

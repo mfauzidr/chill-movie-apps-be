@@ -1,7 +1,13 @@
 import db from "../../shared/config/knex";
 import { ResultSetHeader } from "mysql2";
 import type { Knex } from "knex";
-import { IUser, IUserBody } from "./users.model";
+import {
+  IUser,
+  IUserBody,
+  IUserListOptions,
+  IUserListResult,
+  UserSortField,
+} from "./users.model";
 
 type QueryValue = string | number | Date | boolean | null;
 
@@ -28,8 +34,7 @@ const allowedUpdateColumns: (keyof IUserBody)[] = [
   "is_active",
 ];
 
-export const findAll = async (): Promise<Omit<IUser, "password">[]> => {
-  const query = `
+const userColumns = `
         SELECT
             id,
             uuid,
@@ -41,12 +46,71 @@ export const findAll = async (): Promise<Omit<IUser, "password">[]> => {
             is_verified,
             created_at,
             updated_at
-        FROM users
     `;
 
-  const [rows] = await db.raw(query);
+const userSortColumns: Record<UserSortField, string> = {
+  username: "username",
+  created_at: "created_at",
+};
 
-  return rows;
+type UserQueryValue = string | number | boolean;
+
+const readCount = async (query: string, values: UserQueryValue[]) => {
+  const [rows] = await db.raw(query, values);
+  return Number((rows as Array<{ count: number | string }>)[0]?.count ?? 0);
+};
+
+export const findAll = async (
+  options: IUserListOptions,
+): Promise<IUserListResult> => {
+  const conditions: string[] = [];
+  const values: UserQueryValue[] = [];
+
+  if (options.role !== undefined) {
+    conditions.push("role = ?");
+    values.push(options.role);
+  }
+  if (options.is_active !== undefined) {
+    conditions.push("is_active = ?");
+    values.push(options.is_active);
+  }
+  if (options.is_verified !== undefined) {
+    conditions.push("is_verified = ?");
+    values.push(options.is_verified);
+  }
+  if (options.search !== undefined) {
+    conditions.push("(username LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!')");
+    const searchPattern = "%" + options.search.replace(/[!%_]/g, "!$&") + "%";
+    values.push(searchPattern, searchPattern);
+  }
+
+  const whereClause = conditions.length
+    ? ` WHERE ${conditions.join(" AND ")}`
+    : "";
+  const orderBy = options.sort_by
+    ? `${userSortColumns[options.sort_by]} ${options.sort_order.toUpperCase()}, id ASC`
+    : "id ASC";
+  const [total_count, filtered_count, result] = await Promise.all([
+    readCount("SELECT COUNT(*) AS count FROM users", []),
+    readCount(`SELECT COUNT(*) AS count FROM users${whereClause}`, values),
+    db.raw(
+      `${userColumns} FROM users${whereClause}
+       ORDER BY ${orderBy}
+       LIMIT ? OFFSET ?`,
+      [...values, options.limit, (options.page - 1) * options.limit],
+    ),
+  ]);
+  const [rows] = result;
+
+  return {
+    records: rows as Omit<IUser, "password">[],
+    total_count,
+    filtered_count,
+    current_page: options.page,
+    per_page: options.limit,
+    total_pages:
+      filtered_count === 0 ? 0 : Math.ceil(filtered_count / options.limit),
+  };
 };
 
 export const findByUuid = async (

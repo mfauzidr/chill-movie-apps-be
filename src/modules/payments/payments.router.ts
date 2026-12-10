@@ -10,7 +10,11 @@ import { authMiddleware } from "../../middlewares/auth.middleware";
 const paymentsRouter = Router();
 
 paymentsRouter.get("/", authMiddleware(["admin"]), getAllPayments);
-paymentsRouter.get("/order/:order_uuid", authMiddleware(["admin"]), getPaymentByOrderUuid);
+paymentsRouter.get(
+  "/order/:order_uuid",
+  authMiddleware(["admin"]),
+  getPaymentByOrderUuid,
+);
 paymentsRouter.get("/:uuid", authMiddleware(["admin"]), getPaymentByUuid);
 paymentsRouter.patch("/:uuid", authMiddleware(["admin"]), updatePayment);
 

@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -18,15 +17,9 @@ export async function up(knex: Knex): Promise<void> {
     table.text("banner").notNullable();
     table.string("content_type", 20).notNullable();
 
-    table
-      .specificType("is_premium", "TINYINT(1)")
-      .notNullable()
-      .defaultTo(0);
+    table.specificType("is_premium", "TINYINT(1)").notNullable().defaultTo(0);
 
-    table
-      .specificType("is_active", "TINYINT(1)")
-      .notNullable()
-      .defaultTo(1);
+    table.specificType("is_active", "TINYINT(1)").notNullable().defaultTo(1);
 
     table
       .timestamp("created_at")
@@ -36,12 +29,15 @@ export async function up(knex: Knex): Promise<void> {
     table.timestamp("updated_at").nullable().defaultTo(null);
 
     table.unique(["uuid"], "uuid");
-    table.index(["is_active", "release_date"], "idx_contents_active_release_date");
+    table.index(
+      ["is_active", "release_date"],
+      "idx_contents_active_release_date",
+    );
 
     table.check(
       "content_type IN ('movie', 'series')",
       [],
-      "chk_contents_content_type"
+      "chk_contents_content_type",
     );
   });
 }

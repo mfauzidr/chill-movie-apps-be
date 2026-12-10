@@ -90,11 +90,7 @@ export const login = async (username: string, password: string) => {
   }
 
   if (Number(user.is_active) !== 1) {
-    throw new AppError(
-      "ACCOUNT_INACTIVE",
-      "Invalid username or password",
-      401,
-    );
+    throw new AppError("ACCOUNT_INACTIVE", "Invalid username or password", 401);
   }
 
   const payload: IPayload = {
@@ -103,7 +99,11 @@ export const login = async (username: string, password: string) => {
     role: user.role,
   };
 
-  const token = jwt.sign(payload, process.env.JWT_SECRET as string, jwtSignOptions);
+  const token = jwt.sign(
+    payload,
+    process.env.JWT_SECRET as string,
+    jwtSignOptions,
+  );
 
   return {
     token,

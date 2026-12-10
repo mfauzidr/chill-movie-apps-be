@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -25,7 +24,7 @@ export async function up(knex: Knex): Promise<void> {
 
     table.unique(
       ["user_uuid", "content_uuid"],
-      "uq_watch_histories_user_content"
+      "uq_watch_histories_user_content",
     );
 
     table.index(["content_uuid"], "content_uuid");
@@ -33,7 +32,7 @@ export async function up(knex: Knex): Promise<void> {
 
     table.index(
       ["user_uuid", "last_watched_at"],
-      "idx_watch_histories_user_last_watched"
+      "idx_watch_histories_user_last_watched",
     );
 
     table
@@ -51,11 +50,7 @@ export async function up(knex: Knex): Promise<void> {
       .references("id")
       .inTable("episodes");
 
-    table.check(
-      "progress_seconds >= 0",
-      [],
-      "chk_watch_histories_progress"
-    );
+    table.check("progress_seconds >= 0", [], "chk_watch_histories_progress");
   });
 }
 

@@ -1,6 +1,11 @@
 import { AppError } from "../../shared/helper/appError";
 import { codePointLength } from "../../shared/helper/textValidation";
-import { IContentCreateBody, IContentUpdateBody } from "./contents.model";
+import {
+  ContentSortField,
+  IContentCreateBody,
+  IContentListOptions,
+  IContentUpdateBody,
+} from "./contents.model";
 import * as contentsRepository from "./contents.repository";
 import { cloudinaryUploader } from "../../shared/helper/cloudinary";
 
@@ -208,7 +213,185 @@ const validateExistingIds = async (
   }
 };
 
-export const findAll = async () => contentsRepository.findAll();
+const contentListFields = new Set([
+  "content_type",
+  "genre",
+  "cast_id",
+  "producer_id",
+  "is_premium",
+  "search",
+  "sort_by",
+  "sort_order",
+  "page",
+  "limit",
+]);
+const contentSortFields = new Set<ContentSortField>([
+  "title",
+  "release_date",
+  "created_at",
+]);
+
+const parseListQuery = (query: unknown): IContentListOptions => {
+  if (query === null || typeof query !== "object" || Array.isArray(query)) {
+    throw new AppError("INVALID_QUERY", "Invalid query parameters", 400);
+  }
+
+  const values = query as Record<string, unknown>;
+  for (const [key, value] of Object.entries(values)) {
+    if (!contentListFields.has(key)) {
+      throw new AppError(
+        "INVALID_QUERY",
+        `Unknown query parameter: ${key}`,
+        400,
+      );
+    }
+    if (typeof value !== "string") {
+      throw new AppError(
+        "INVALID_QUERY",
+        `${key} must be provided once as a string`,
+        400,
+      );
+    }
+  }
+
+  const parsePositiveInteger = (
+    key: string,
+    fallback?: number,
+    maximum?: number,
+  ) => {
+    const raw = values[key];
+    if (raw === undefined && fallback !== undefined) return fallback;
+    if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
+      throw new AppError(
+        "INVALID_QUERY",
+        `${key} must be a positive integer`,
+        400,
+      );
+    }
+    const parsed = Number(raw);
+    if (
+      !Number.isSafeInteger(parsed) ||
+      parsed <= 0 ||
+      (maximum !== undefined && parsed > maximum)
+    ) {
+      const message =
+        maximum === undefined
+          ? `${key} must be a positive integer`
+          : `${key} must be between 1 and ${maximum}`;
+      throw new AppError("INVALID_QUERY", message, 400);
+    }
+    return parsed;
+  };
+
+  const parseBoolean = (key: string): boolean | undefined => {
+    const raw = values[key];
+    if (raw === undefined) return undefined;
+    if (raw !== "true" && raw !== "false") {
+      throw new AppError("INVALID_QUERY", `${key} must be true or false`, 400);
+    }
+    return raw === "true";
+  };
+
+  let contentType: "movie" | "series" | undefined;
+  if (values.content_type !== undefined) {
+    if (values.content_type !== "movie" && values.content_type !== "series") {
+      throw new AppError(
+        "INVALID_QUERY",
+        "content_type must be movie or series",
+        400,
+      );
+    }
+    contentType = values.content_type;
+  }
+
+  const search = values.search;
+  if (
+    search !== undefined &&
+    (typeof search !== "string" ||
+      !search.trim() ||
+      codePointLength(search.trim()) > 255)
+  ) {
+    throw new AppError(
+      "INVALID_QUERY",
+      "search must be non-empty and at most 255 characters",
+      400,
+    );
+  }
+
+  const genre = values.genre;
+  if (
+    genre !== undefined &&
+    (typeof genre !== "string" ||
+      !genre.trim() ||
+      codePointLength(genre.trim()) > 100)
+  ) {
+    throw new AppError(
+      "INVALID_QUERY",
+      "genre must be non-empty and at most 100 characters",
+      400,
+    );
+  }
+
+  let sortBy: ContentSortField | undefined;
+  if (values.sort_by !== undefined) {
+    if (!contentSortFields.has(values.sort_by as ContentSortField)) {
+      throw new AppError(
+        "INVALID_QUERY",
+        "sort_by must be title, release_date, or created_at",
+        400,
+      );
+    }
+    sortBy = values.sort_by as ContentSortField;
+  }
+
+  let sortOrder: "asc" | "desc" = "asc";
+  if (values.sort_order !== undefined) {
+    if (
+      !sortBy ||
+      (values.sort_order !== "asc" && values.sort_order !== "desc")
+    ) {
+      throw new AppError(
+        "INVALID_QUERY",
+        "sort_order requires sort_by and must be asc or desc",
+        400,
+      );
+    }
+    sortOrder = values.sort_order;
+  }
+
+  const castId =
+    values.cast_id === undefined ? undefined : parsePositiveInteger("cast_id");
+  const producerId =
+    values.producer_id === undefined
+      ? undefined
+      : parsePositiveInteger("producer_id");
+  const isPremium = parseBoolean("is_premium");
+  const page = parsePositiveInteger("page", 1);
+  const limit = parsePositiveInteger("limit", 20, 100);
+  if (!Number.isSafeInteger((page - 1) * limit)) {
+    throw new AppError(
+      "INVALID_QUERY",
+      "page and limit produce an invalid offset",
+      400,
+    );
+  }
+
+  return {
+    ...(contentType !== undefined ? { content_type: contentType } : {}),
+    ...(typeof genre === "string" ? { genre: genre.trim() } : {}),
+    ...(castId !== undefined ? { cast_id: castId } : {}),
+    ...(producerId !== undefined ? { producer_id: producerId } : {}),
+    ...(isPremium !== undefined ? { is_premium: isPremium } : {}),
+    ...(typeof search === "string" ? { search: search.trim() } : {}),
+    ...(sortBy !== undefined ? { sort_by: sortBy } : {}),
+    sort_order: sortOrder,
+    page,
+    limit,
+  };
+};
+
+export const findAll = async (query: unknown) =>
+  contentsRepository.findAll(parseListQuery(query));
 
 export const findByUuid = async (uuid: string) =>
   contentsRepository.findByUuid(uuid);
@@ -257,10 +440,7 @@ export const insert = async (
   if (files?.poster?.[0]) {
     let posterUrl: string;
     try {
-      posterUrl = await cloudinaryUploader(
-        files.poster[0],
-        "contents/posters",
-      );
+      posterUrl = await cloudinaryUploader(files.poster[0], "contents/posters");
     } catch {
       throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
     }
@@ -269,10 +449,7 @@ export const insert = async (
   if (files?.banner?.[0]) {
     let bannerUrl: string;
     try {
-      bannerUrl = await cloudinaryUploader(
-        files.banner[0],
-        "contents/banners",
-      );
+      bannerUrl = await cloudinaryUploader(files.banner[0], "contents/banners");
     } catch {
       throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
     }
@@ -310,10 +487,7 @@ export const update = async (
   if (files?.poster?.[0]) {
     let posterUrl: string;
     try {
-      posterUrl = await cloudinaryUploader(
-        files.poster[0],
-        "contents/posters",
-      );
+      posterUrl = await cloudinaryUploader(files.poster[0], "contents/posters");
     } catch {
       throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
     }
@@ -322,10 +496,7 @@ export const update = async (
   if (files?.banner?.[0]) {
     let bannerUrl: string;
     try {
-      bannerUrl = await cloudinaryUploader(
-        files.banner[0],
-        "contents/banners",
-      );
+      bannerUrl = await cloudinaryUploader(files.banner[0], "contents/banners");
     } catch {
       throw new AppError("UPLOAD_FAILED", "Failed to upload image", 502);
     }

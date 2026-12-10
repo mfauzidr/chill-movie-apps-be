@@ -72,22 +72,22 @@ The request flow is router → handler → service → repository. `api/index.ts
 
 Routes are mounted at the root with no `/api/v1` prefix. `GET /` returns a backend status response. UUID and numeric path identifiers are shown in the table. Successful module responses use `{ success: true, message, results? }`; when present, `results` may be an object or an array. Delete responses may omit `results`. Errors use `{ success: false, message }`. User reads and responses omit passwords.
 
-| Module | Endpoints |
-| --- | --- |
-| Auth | `POST /auth/register`; `POST /auth/login`; `POST /auth/verify-email` (authenticated); `POST /auth/resend-verification` (authenticated) |
-| Users | `GET /users`; `GET /users/:uuid`; `POST /users`; `PATCH /users/:uuid`; `DELETE /users/:uuid` |
-| Genres | `GET /genres`; `GET /genres/:id`; `POST /genres`; `PATCH /genres/:id`; `DELETE /genres/:id` |
-| Producers | `GET /producers`; `GET /producers/:id`; `POST /producers`; `PATCH /producers/:id`; `DELETE /producers/:id` |
-| Casts | `GET /casts`; `GET /casts/:id`; `POST /casts`; `PATCH /casts/:id`; `DELETE /casts/:id` |
-| Contents | `GET /contents`; `GET /contents/:uuid`; `POST /contents`; `PATCH /contents/:uuid`; `PATCH /contents/:uuid/deactivate`; `PATCH /contents/:uuid/restore` |
-| Movies | `GET /movies`; `GET /movies/:content_uuid`; `PATCH /movies/:content_uuid` |
-| Seasons | `GET /contents/:content_uuid/seasons`; `POST /contents/:content_uuid/seasons`; `GET /seasons/:id`; `PATCH /seasons/:id`; `DELETE /seasons/:id` |
-| Episodes | `GET /seasons/:season_id/episodes`; `POST /seasons/:season_id/episodes`; `GET /episodes/:id`; `PATCH /episodes/:id`; `DELETE /episodes/:id` |
-| Packages | `GET /packages`; `GET /packages/:id`; `POST /packages`; `PATCH /packages/:id`; `PATCH /packages/:id/deactivate`; `PATCH /packages/:id/restore` |
-| My lists | `GET /users/:user_uuid/my-lists`; `POST /users/:user_uuid/my-lists`; `DELETE /users/:user_uuid/my-lists/:content_uuid` |
-| User packages | `GET /user-packages`; `GET /user-packages/:id`; `PATCH /user-packages/:id`; `GET /users/:user_uuid/packages`; `POST /users/:user_uuid/packages` |
-| Orders | `GET /orders`; `GET /orders/:id`; `GET /users/:user_uuid/orders`; `POST /users/:user_uuid/orders` |
-| Payments | `GET /payments`; `GET /payments/order/:order_uuid`; `GET /payments/:uuid`; `PATCH /payments/:uuid` |
+| Module          | Endpoints                                                                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth            | `POST /auth/register`; `POST /auth/login`; `POST /auth/verify-email` (authenticated); `POST /auth/resend-verification` (authenticated)                                                                          |
+| Users           | `GET /users`; `GET /users/:uuid`; `POST /users`; `PATCH /users/:uuid`; `DELETE /users/:uuid`                                                                                                                    |
+| Genres          | `GET /genres`; `GET /genres/:id`; `POST /genres`; `PATCH /genres/:id`; `DELETE /genres/:id`                                                                                                                     |
+| Producers       | `GET /producers`; `GET /producers/:id`; `POST /producers`; `PATCH /producers/:id`; `DELETE /producers/:id`                                                                                                      |
+| Casts           | `GET /casts`; `GET /casts/:id`; `POST /casts`; `PATCH /casts/:id`; `DELETE /casts/:id`                                                                                                                          |
+| Contents        | `GET /contents`; `GET /contents/:uuid`; `POST /contents`; `PATCH /contents/:uuid`; `PATCH /contents/:uuid/deactivate`; `PATCH /contents/:uuid/restore`                                                          |
+| Movies          | `GET /movies`; `GET /movies/:content_uuid`; `PATCH /movies/:content_uuid`                                                                                                                                       |
+| Seasons         | `GET /contents/:content_uuid/seasons`; `POST /contents/:content_uuid/seasons`; `GET /seasons/:id`; `PATCH /seasons/:id`; `DELETE /seasons/:id`                                                                  |
+| Episodes        | `GET /seasons/:season_id/episodes`; `POST /seasons/:season_id/episodes`; `GET /episodes/:id`; `PATCH /episodes/:id`; `DELETE /episodes/:id`                                                                     |
+| Packages        | `GET /packages`; `GET /packages/:id`; `POST /packages`; `PATCH /packages/:id`; `PATCH /packages/:id/deactivate`; `PATCH /packages/:id/restore`                                                                  |
+| My lists        | `GET /users/:user_uuid/my-lists`; `POST /users/:user_uuid/my-lists`; `DELETE /users/:user_uuid/my-lists/:content_uuid`                                                                                          |
+| User packages   | `GET /user-packages`; `GET /user-packages/:id`; `PATCH /user-packages/:id`; `GET /users/:user_uuid/packages`; `POST /users/:user_uuid/packages`                                                                 |
+| Orders          | `GET /orders`; `GET /orders/:id`; `GET /users/:user_uuid/orders`; `POST /users/:user_uuid/orders`                                                                                                               |
+| Payments        | `GET /payments`; `GET /payments/order/:order_uuid`; `GET /payments/:uuid`; `PATCH /payments/:uuid`                                                                                                              |
 | Watch histories | `GET /users/:user_uuid/watch-histories`; `GET /users/:user_uuid/watch-histories/:content_uuid`; `PUT /users/:user_uuid/watch-histories/:content_uuid`; `DELETE /users/:user_uuid/watch-histories/:content_uuid` |
 
 Email verification requires a bearer access token. `POST /auth/verify-email` accepts `{ "token": "<verification-token>" }` and verifies only the authenticated user's email when the token is valid, unexpired, and unused. `POST /auth/resend-verification` requires no request body; it replaces the authenticated user's pending token and sends a new email, subject to a 60-second resend cooldown. Resend is rejected if the authenticated user has no email address or is already verified.
@@ -119,22 +119,22 @@ Migrations enforce declared foreign keys and uniqueness, allowed content, role, 
 
 The runtime and Knex CLI select `.env.production` when `NODE_ENV=production`, and `.env` otherwise. The listener uses `PORT`, falling back to `8080`; the Knex CLI configuration defines a `development` environment and defaults `DB_PORT` to `3306`.
 
-| Variable | Purpose |
-| --- | --- |
-| `NODE_ENV` | Runtime environment and environment-file selection |
-| `PORT` | HTTP listener port; defaults to `8080` |
-| `DB_HOST` | MySQL host |
-| `DB_PORT` | MySQL port; Knex CLI defaults to `3306` |
-| `DB_USER` | MySQL username |
-| `DB_PASSWORD` | MySQL password |
-| `DB_NAME` | MySQL database name |
-| `FRONTEND_URL` | Frontend base URL used to build email verification links |
-| `SMTP_HOST` | SMTP server hostname |
-| `SMTP_PORT` | SMTP server port |
-| `SMTP_SECURE` | Whether to use a secure SMTP connection (`true` or `false`) |
-| `SMTP_USER` | SMTP authentication username |
-| `SMTP_PASS` | SMTP authentication password |
-| `SMTP_FROM` | Sender address used for verification emails |
+| Variable       | Purpose                                                     |
+| -------------- | ----------------------------------------------------------- |
+| `NODE_ENV`     | Runtime environment and environment-file selection          |
+| `PORT`         | HTTP listener port; defaults to `8080`                      |
+| `DB_HOST`      | MySQL host                                                  |
+| `DB_PORT`      | MySQL port; Knex CLI defaults to `3306`                     |
+| `DB_USER`      | MySQL username                                              |
+| `DB_PASSWORD`  | MySQL password                                              |
+| `DB_NAME`      | MySQL database name                                         |
+| `FRONTEND_URL` | Frontend base URL used to build email verification links    |
+| `SMTP_HOST`    | SMTP server hostname                                        |
+| `SMTP_PORT`    | SMTP server port                                            |
+| `SMTP_SECURE`  | Whether to use a secure SMTP connection (`true` or `false`) |
+| `SMTP_USER`    | SMTP authentication username                                |
+| `SMTP_PASS`    | SMTP authentication password                                |
+| `SMTP_FROM`    | Sender address used for verification emails                 |
 
 ## Installation and database setup
 
@@ -151,17 +151,17 @@ Migration and seed scripts write to the configured database. Seeds currently cov
 
 ## npm scripts
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Run the API entry point with `tsx watch` |
-| `npm run build` | Compile TypeScript into `dist/` |
-| `npm start` | Run the compiled `dist/server.js` |
-| `npm run typecheck` | Type-check without emitting files |
-| `npm run migrate` | Apply pending migrations |
-| `npm run migrate:rollback` | Roll back the latest migration batch |
-| `npm run migrate:list` | List migration status |
-| `npm run migrate:make -- <name>` | Create a migration file |
-| `npm run seed` | Run seed files |
-| `npm run seed:make -- <name>` | Create a seed file |
+| Script                           | Purpose                                  |
+| -------------------------------- | ---------------------------------------- |
+| `npm run dev`                    | Run the API entry point with `tsx watch` |
+| `npm run build`                  | Compile TypeScript into `dist/`          |
+| `npm start`                      | Run the compiled `dist/server.js`        |
+| `npm run typecheck`              | Type-check without emitting files        |
+| `npm run migrate`                | Apply pending migrations                 |
+| `npm run migrate:rollback`       | Roll back the latest migration batch     |
+| `npm run migrate:list`           | List migration status                    |
+| `npm run migrate:make -- <name>` | Create a migration file                  |
+| `npm run seed`                   | Run seed files                           |
+| `npm run seed:make -- <name>`    | Create a seed file                       |
 
 No automated test suite or test script is present in the current project tree and package scripts. Endpoint behavior is verified manually when required.

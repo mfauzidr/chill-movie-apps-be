@@ -26,7 +26,15 @@ contentsRouter.patch(
   contentImageUploader,
   updateContent,
 );
-contentsRouter.patch("/:uuid/deactivate", authMiddleware(["admin"]), deactivateContent);
-contentsRouter.patch("/:uuid/restore", authMiddleware(["admin"]), restoreContent);
+contentsRouter.patch(
+  "/:uuid/deactivate",
+  authMiddleware(["admin"]),
+  deactivateContent,
+);
+contentsRouter.patch(
+  "/:uuid/restore",
+  authMiddleware(["admin"]),
+  restoreContent,
+);
 
 export default contentsRouter;

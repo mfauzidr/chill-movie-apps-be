@@ -115,9 +115,8 @@ export const insert = async (
   if (promoCode !== undefined) orderBody.promo_code = promoCode;
   const normalizedUserUuid = validateUuid(user_uuid, "user_uuid");
 
-  const isUserVerified = await ordersRepository.getUserVerificationStatus(
-    normalizedUserUuid,
-  );
+  const isUserVerified =
+    await ordersRepository.getUserVerificationStatus(normalizedUserUuid);
   if (isUserVerified === null) {
     throw new AppError("NOT_FOUND", "User Not Found", 404);
   }

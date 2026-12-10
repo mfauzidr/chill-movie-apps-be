@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 const series = [
@@ -17,7 +16,7 @@ export async function seed(knex: Knex): Promise<void> {
   const contents = await knex("contents").select(
     "uuid",
     "title",
-    "content_type"
+    "content_type",
   );
 
   const contentMap = new Map(
@@ -27,42 +26,35 @@ export async function seed(knex: Knex): Promise<void> {
         uuid: content.uuid,
         contentType: content.content_type,
       },
-    ])
+    ]),
   );
 
-  const existingSeasons = await knex("seasons").select(
-    "content_uuid",
-    "name"
-  );
+  const existingSeasons = await knex("seasons").select("content_uuid", "name");
 
   const existingKeys = new Set(
-    existingSeasons.map(
-      (season) => `${season.content_uuid}:${season.name}`
-    )
+    existingSeasons.map((season) => `${season.content_uuid}:${season.name}`),
   );
 
-  const newSeasons = series.flatMap((item) => {
-    const content = contentMap.get(item.title);
+  const newSeasons = series
+    .flatMap((item) => {
+      const content = contentMap.get(item.title);
 
-    if (!content) {
-      throw new Error(`Content not found: ${item.title}`);
-    }
+      if (!content) {
+        throw new Error(`Content not found: ${item.title}`);
+      }
 
-    if (content.contentType !== "series") {
-      throw new Error(`Content is not a series: ${item.title}`);
-    }
+      if (content.contentType !== "series") {
+        throw new Error(`Content is not a series: ${item.title}`);
+      }
 
-    return Array.from(
-      { length: item.totalSeasons },
-      (_, index) => ({
+      return Array.from({ length: item.totalSeasons }, (_, index) => ({
         content_uuid: content.uuid,
         name: `Season ${index + 1}`,
-      })
+      }));
+    })
+    .filter(
+      (season) => !existingKeys.has(`${season.content_uuid}:${season.name}`),
     );
-  }).filter(
-    (season) =>
-      !existingKeys.has(`${season.content_uuid}:${season.name}`)
-  );
 
   if (newSeasons.length === 0) {
     console.log("Seasons seed skipped: all records already exist.");
@@ -71,7 +63,5 @@ export async function seed(knex: Knex): Promise<void> {
 
   await knex("seasons").insert(newSeasons);
 
-  console.log(
-    `Seasons seed completed: ${newSeasons.length} records inserted.`
-  );
+  console.log(`Seasons seed completed: ${newSeasons.length} records inserted.`);
 }

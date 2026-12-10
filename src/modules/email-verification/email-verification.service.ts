@@ -137,9 +137,7 @@ export const verifyEmailToken = async (
   });
 };
 
-export const resendVerification = async (
-  user_uuid: string,
-): Promise<void> => {
+export const resendVerification = async (user_uuid: string): Promise<void> => {
   const delivery = await db.transaction(async (trx) => {
     const user = await usersRepository.findEmailVerificationStateForUpdate(
       user_uuid,

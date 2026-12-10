@@ -9,13 +9,11 @@ export const getAllMovies = async (
 ) => {
   const results = await service.findAll();
   if (!results.length) throw new AppError("NOT_DATA", "No Data Found", 404);
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Movies Retrieved Successfully.",
-      results,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Movies Retrieved Successfully.",
+    results,
+  });
 };
 
 export const getMovieByContentUuid = async (

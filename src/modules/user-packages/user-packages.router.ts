@@ -16,5 +16,13 @@ userPackagesRouter.patch("/:id", authMiddleware(["admin"]), updateUserPackage);
 
 export const userPackagesByUserRouter = Router({ mergeParams: true });
 
-userPackagesByUserRouter.get("/", authMiddleware(["admin"]), getUserPackagesByUser);
-userPackagesByUserRouter.post("/", authMiddleware(["admin"]), createUserPackage);
+userPackagesByUserRouter.get(
+  "/",
+  authMiddleware(["admin"]),
+  getUserPackagesByUser,
+);
+userPackagesByUserRouter.post(
+  "/",
+  authMiddleware(["admin"]),
+  createUserPackage,
+);

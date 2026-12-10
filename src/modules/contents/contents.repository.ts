@@ -5,7 +5,10 @@ import { AppError } from "../../shared/helper/appError";
 import {
   IContent,
   IContentCreateBody,
+  IContentListOptions,
+  IContentListResult,
   IContentUpdateBody,
+  ContentSortField,
 } from "./contents.model";
 
 const contentSelect = `
@@ -48,9 +51,92 @@ type RelationTable = "genres" | "casts" | "producers";
 type JunctionTable = "content_genres" | "content_casts" | "content_producers";
 type JunctionColumn = "genre_id" | "cast_id" | "producer_id";
 
-export const findAll = async (): Promise<IContent[]> => {
-  const [rows] = await db.raw(`${contentSelect} ORDER BY c.id`);
-  return rows as IContent[];
+const contentSortColumns: Record<ContentSortField, string> = {
+  title: "c.title",
+  release_date: "c.release_date",
+  created_at: "c.created_at",
+};
+
+type ContentQueryValue = string | number | boolean;
+
+const buildContentConditions = (options: IContentListOptions) => {
+  const conditions = ["c.is_active = 1"];
+  const values: ContentQueryValue[] = [];
+
+  if (options.content_type !== undefined) {
+    conditions.push("c.content_type = ?");
+    values.push(options.content_type);
+  }
+  if (options.genre !== undefined) {
+    conditions.push(`EXISTS (
+      SELECT 1 FROM content_genres cg
+      INNER JOIN genres g ON g.id = cg.genre_id
+      WHERE cg.content_uuid = c.uuid AND g.name = ?
+    )`);
+    values.push(options.genre);
+  }
+  if (options.cast_id !== undefined) {
+    conditions.push(`EXISTS (
+      SELECT 1 FROM content_casts cc
+      WHERE cc.content_uuid = c.uuid AND cc.cast_id = ?
+    )`);
+    values.push(options.cast_id);
+  }
+  if (options.producer_id !== undefined) {
+    conditions.push(`EXISTS (
+      SELECT 1 FROM content_producers cp
+      WHERE cp.content_uuid = c.uuid AND cp.producer_id = ?
+    )`);
+    values.push(options.producer_id);
+  }
+  if (options.is_premium !== undefined) {
+    conditions.push("c.is_premium = ?");
+    values.push(options.is_premium);
+  }
+  if (options.search !== undefined) {
+    conditions.push("c.title LIKE ? ESCAPE '!'");
+    values.push(`%${options.search.replace(/[!%_]/g, "!$&")}%`);
+  }
+
+  return { whereClause: conditions.join(" AND "), values };
+};
+
+const readCount = async (query: string, values: ContentQueryValue[]) => {
+  const [rows] = await db.raw(query, values);
+  return Number((rows as Array<{ count: number | string }>)[0]?.count ?? 0);
+};
+
+export const findAll = async (
+  options: IContentListOptions,
+): Promise<IContentListResult> => {
+  const filtered = buildContentConditions(options);
+  const [total_count, filtered_count, result] = await Promise.all([
+    readCount(
+      "SELECT COUNT(*) AS count FROM contents c WHERE c.is_active = 1",
+      [],
+    ),
+    readCount(
+      `SELECT COUNT(*) AS count FROM contents c WHERE ${filtered.whereClause}`,
+      filtered.values,
+    ),
+    db.raw(
+      `${contentSelect} WHERE ${filtered.whereClause}
+       ORDER BY ${options.sort_by ? contentSortColumns[options.sort_by] : "c.id"} ${options.sort_by ? options.sort_order.toUpperCase() : "ASC"}, c.id ASC
+       LIMIT ? OFFSET ?`,
+      [...filtered.values, options.limit, (options.page - 1) * options.limit],
+    ),
+  ]);
+  const [rows] = result;
+
+  return {
+    records: rows as IContent[],
+    total_count,
+    filtered_count,
+    current_page: options.page,
+    per_page: options.limit,
+    total_pages:
+      filtered_count === 0 ? 0 : Math.ceil(filtered_count / options.limit),
+  };
 };
 
 export const findByUuid = async (uuid: string): Promise<IContent[]> => {

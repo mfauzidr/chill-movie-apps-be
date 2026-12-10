@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 const movies = [
@@ -29,29 +28,29 @@ export async function seed(knex: Knex): Promise<void> {
   const contents = await knex("contents").select("uuid", "title");
 
   const contentMap = new Map(
-    contents.map((content) => [content.title, content.uuid])
+    contents.map((content) => [content.title, content.uuid]),
   );
 
   const existingMovies = await knex("movies").select("content_uuid");
 
   const existingContentUuids = new Set(
-    existingMovies.map((movie) => movie.content_uuid)
+    existingMovies.map((movie) => movie.content_uuid),
   );
 
-  const newMovies = movies.map((movie) => {
-    const contentUuid = contentMap.get(movie.title);
+  const newMovies = movies
+    .map((movie) => {
+      const contentUuid = contentMap.get(movie.title);
 
-    if (!contentUuid) {
-      throw new Error(`Content not found: ${movie.title}`);
-    }
+      if (!contentUuid) {
+        throw new Error(`Content not found: ${movie.title}`);
+      }
 
-    return {
-      content_uuid: contentUuid,
-      duration: movie.duration,
-    };
-  }).filter(
-    (movie) => !existingContentUuids.has(movie.content_uuid)
-  );
+      return {
+        content_uuid: contentUuid,
+        duration: movie.duration,
+      };
+    })
+    .filter((movie) => !existingContentUuids.has(movie.content_uuid));
 
   if (newMovies.length === 0) {
     console.log("Movies seed skipped: all records already exist.");
@@ -60,7 +59,5 @@ export async function seed(knex: Knex): Promise<void> {
 
   await knex("movies").insert(newMovies);
 
-  console.log(
-    `Movies seed completed: ${newMovies.length} records inserted.`
-  );
+  console.log(`Movies seed completed: ${newMovies.length} records inserted.`);
 }

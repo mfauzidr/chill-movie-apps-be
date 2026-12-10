@@ -36,7 +36,10 @@ const validateBody = (body: unknown): IWatchHistoryBody => {
       400,
     );
   }
-  if (!Number.isInteger(data.progress_seconds) || Number(data.progress_seconds) < 0) {
+  if (
+    !Number.isInteger(data.progress_seconds) ||
+    Number(data.progress_seconds) < 0
+  ) {
     throw new AppError(
       "INVALID_PROGRESS_SECONDS",
       "progress_seconds must be a nonnegative integer",

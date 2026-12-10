@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 type EpisodeSeed = {
@@ -34,14 +33,26 @@ const episodes: EpisodeSeed[] = [
   { seasonId: 8, episodeNumber: 7, title: "The Intruder", duration: 69 },
   { seasonId: 8, episodeNumber: 8, title: "Countdown", duration: 69 },
   { seasonId: 8, episodeNumber: 9, title: "Dwindling Water", duration: 68 },
-  { seasonId: 8, episodeNumber: 10, title: "Kim Se Hun Disappears", duration: 62 },
+  {
+    seasonId: 8,
+    episodeNumber: 10,
+    title: "Kim Se Hun Disappears",
+    duration: 62,
+  },
   { seasonId: 8, episodeNumber: 11, title: "Backup Power", duration: 66 },
-  { seasonId: 8, episodeNumber: 12, title: "Happiness Is with You", duration: 65 },
+  {
+    seasonId: 8,
+    episodeNumber: 12,
+    title: "Happiness Is with You",
+    duration: 65,
+  },
 ];
 
 export async function seed(knex: Knex): Promise<void> {
-  const existingEpisodes = await knex("episodes")
-    .select("season_id", "episode_number");
+  const existingEpisodes = await knex("episodes").select(
+    "season_id",
+    "episode_number",
+  );
 
   const existingKeys = new Set(
     existingEpisodes.map(
@@ -51,9 +62,7 @@ export async function seed(knex: Knex): Promise<void> {
 
   const newEpisodes = episodes.filter(
     (episode) =>
-      !existingKeys.has(
-        `${episode.seasonId}-${episode.episodeNumber}`,
-      ),
+      !existingKeys.has(`${episode.seasonId}-${episode.episodeNumber}`),
   );
 
   if (newEpisodes.length === 0) {

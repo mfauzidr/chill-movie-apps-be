@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 const genres = [
@@ -23,7 +22,7 @@ export async function seed(knex: Knex): Promise<void> {
   const existingGenres = await knex("genres").select("name");
 
   const existingNames = new Set(
-    existingGenres.map((genre) => genre.name.toLowerCase())
+    existingGenres.map((genre) => genre.name.toLowerCase()),
   );
 
   const newGenres = genres
@@ -37,7 +36,5 @@ export async function seed(knex: Knex): Promise<void> {
 
   await knex("genres").insert(newGenres);
 
-  console.log(
-    `Genres seed completed: ${newGenres.length} records inserted.`
-  );
+  console.log(`Genres seed completed: ${newGenres.length} records inserted.`);
 }

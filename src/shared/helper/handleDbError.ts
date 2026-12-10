@@ -1,4 +1,3 @@
-
 import { Response } from "express";
 import { getDbErrorMessage } from "./dbErrorMessage";
 
@@ -7,9 +6,7 @@ export const handlerDbError = (err: any, res: Response) => {
     case "ER_DUP_ENTRY":
     case "ER_BAD_NULL_ERROR":
     case "ER_DATA_TOO_LONG":
-      return res.status(
-        err.code === "ER_DUP_ENTRY" ? 409 : 400,
-      ).json({
+      return res.status(err.code === "ER_DUP_ENTRY" ? 409 : 400).json({
         success: false,
         message: getDbErrorMessage(err),
       });

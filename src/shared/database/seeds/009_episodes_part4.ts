@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 const SEASON_IDS = {
@@ -214,9 +213,7 @@ export async function seed(knex: Knex): Promise<void> {
         };
 
         if (existing) {
-          await trx("episodes")
-            .where({ id: existing.id })
-            .update(payload);
+          await trx("episodes").where({ id: existing.id }).update(payload);
 
           updated++;
         } else {

@@ -6,9 +6,9 @@ import { IUserPackageUserParams } from "../../modules/user-packages/user-package
 import { IContentParams } from "../../modules/contents/contents.model";
 
 export type AppParams =
-    | ParamsDictionary
-    | IUserParams
-    | ICastParams
-    | IMyListParams
-    | IUserPackageUserParams
-    | IContentParams;
+  | ParamsDictionary
+  | IUserParams
+  | ICastParams
+  | IMyListParams
+  | IUserPackageUserParams
+  | IContentParams;

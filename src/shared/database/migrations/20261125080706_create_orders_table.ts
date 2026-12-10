@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -15,8 +14,8 @@ export async function up(knex: Knex): Promise<void> {
 
     table.string("promo_code", 50).nullable();
     table.decimal("package_price", 12, 2).notNullable();
-    table.decimal("discount", 12, 2).notNullable().defaultTo(0.00);
-    table.decimal("admin_fee", 12, 2).notNullable().defaultTo(0.00);
+    table.decimal("discount", 12, 2).notNullable().defaultTo(0.0);
+    table.decimal("admin_fee", 12, 2).notNullable().defaultTo(0.0);
     table.decimal("total_amount", 12, 2).notNullable();
 
     table.string("status", 20).notNullable().defaultTo("pending");
@@ -30,10 +29,7 @@ export async function up(knex: Knex): Promise<void> {
 
     table.unique(["uuid"], "uuid");
 
-    table.index(
-      ["user_uuid", "created_at"],
-      "idx_orders_user_created"
-    );
+    table.index(["user_uuid", "created_at"], "idx_orders_user_created");
 
     table.index(["package_uuid"], "idx_orders_package_uuid");
 
@@ -55,7 +51,7 @@ export async function up(knex: Knex): Promise<void> {
     table.check(
       "status IN ('pending', 'completed', 'cancelled')",
       [],
-      "chk_orders_status"
+      "chk_orders_status",
     );
   });
 }

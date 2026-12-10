@@ -51,6 +51,6 @@ export const update = (rawId: string, body: unknown) =>
     parsePositiveIntegerId(rawId, "season"),
     validateBody(body),
   );
-  
+
 export const deleteById = (rawId: string) =>
   repository.deleteById(parsePositiveIntegerId(rawId, "season"));

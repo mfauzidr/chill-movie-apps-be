@@ -9,16 +9,19 @@ export const getAllUsers = async (
   req: Request,
   res: Response<IUserResponse>,
 ) => {
-  const users = await userServices.findAll();
-
-  if (users.length < 1) {
-    throw new AppError("NOT_DATA", "No Data Found", 404);
-  }
+  const users = await userServices.findAll(req.query);
 
   res.status(200).json({
     success: true,
     message: "Users Retrieved Successfully.",
-    results: users,
+    meta: {
+      total_count: users.total_count,
+      filtered_count: users.filtered_count,
+      current_page: users.current_page,
+      per_page: users.per_page,
+      total_pages: users.total_pages,
+    },
+    results: users.records,
   });
 };
 

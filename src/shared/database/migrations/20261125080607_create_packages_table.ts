@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -15,10 +14,7 @@ export async function up(knex: Knex): Promise<void> {
     table.text("benefits").notNullable();
     table.text("tnc").notNullable();
 
-    table
-      .specificType("is_active", "TINYINT(1)")
-      .notNullable()
-      .defaultTo(1);
+    table.specificType("is_active", "TINYINT(1)").notNullable().defaultTo(1);
 
     table
       .timestamp("created_at")

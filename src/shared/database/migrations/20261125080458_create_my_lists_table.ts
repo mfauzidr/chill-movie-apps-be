@@ -1,4 +1,3 @@
-
 import type { Knex } from "knex";
 
 export async function up(knex: Knex): Promise<void> {
@@ -13,10 +12,7 @@ export async function up(knex: Knex): Promise<void> {
       .notNullable()
       .defaultTo(knex.raw("CURRENT_TIMESTAMP"));
 
-    table.unique(
-      ["user_uuid", "content_uuid"],
-      "uq_my_lists_user_content"
-    );
+    table.unique(["user_uuid", "content_uuid"], "uq_my_lists_user_content");
 
     table.index(["content_uuid"], "idx_my_lists_content_uuid");
 

@@ -86,7 +86,10 @@ const normalizeMultipartBody = (
 
   const jsonFields = [
     ...(options.numberFields ?? []).map((field) => ({ field, kind: "number" })),
-    ...(options.jsonArrayFields ?? []).map((field) => ({ field, kind: "array" })),
+    ...(options.jsonArrayFields ?? []).map((field) => ({
+      field,
+      kind: "array",
+    })),
   ];
   for (const { field, kind } of jsonFields) {
     if (body[field] === undefined) continue;
@@ -122,28 +125,30 @@ const validateUploadsAndNormalize = async (
   }
 };
 
-const withUploadOptions = (
-  middleware: RequestHandler,
-  options: UploadMiddlewareOptions,
-): RequestHandler => (req, res, next) => {
-  middleware(req, res, (error?: unknown) => {
-    if (error) {
-      if (error instanceof MulterError) {
-        const message =
-          error.code === "LIMIT_FILE_SIZE"
-            ? "File too large. Max 5MB."
-            : "Unexpected file field or too many files for an image field.";
-        return next(new AppError("INVALID_UPLOAD", message, 400));
+const withUploadOptions =
+  (
+    middleware: RequestHandler,
+    options: UploadMiddlewareOptions,
+  ): RequestHandler =>
+  (req, res, next) => {
+    middleware(req, res, (error?: unknown) => {
+      if (error) {
+        if (error instanceof MulterError) {
+          const message =
+            error.code === "LIMIT_FILE_SIZE"
+              ? "File too large. Max 5MB."
+              : "Unexpected file field or too many files for an image field.";
+          return next(new AppError("INVALID_UPLOAD", message, 400));
+        }
+        return next(error);
       }
-      return next(error);
-    }
 
-    void validateUploadsAndNormalize(req, options).then(
-      () => next(),
-      (uploadError) => next(uploadError),
-    );
-  });
-};
+      void validateUploadsAndNormalize(req, options).then(
+        () => next(),
+        (uploadError) => next(uploadError),
+      );
+    });
+  };
 
 export const singleUploader = (
   fieldName: string,
