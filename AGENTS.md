@@ -3,8 +3,8 @@
 ## Scope and sources
 
 - Follow the user's mission requirements and make the smallest change that completes them. Preserve unrelated worktree changes and existing API contracts.
-- Use migrations for schema facts, mounted routers for API surface, and current handlers, services, and repositories for behavior. Do not infer features or business rules.
-- Read [CONTEXT.md](CONTEXT.md) for current project facts and [INSTRUCTION.md](INSTRUCTION.md) for implementation conventions.
+- Use migrations for schema facts, mounted routers for API surface, and current handlers, services, and repositories for behavior. Treat documentation as a guide; verify source when changing code or documenting implementation facts. Do not infer features or business rules.
+- Use [CONTEXT.md](CONTEXT.md) for current project facts, [INSTRUCTION.md](INSTRUCTION.md) for implementation conventions, [README.md](README.md) for project overview and setup, [SKILLS.md](SKILLS.md) to find relevant repository skills, and [docs/API_ENDPOINT_REFERENCE.md](docs/API_ENDPOINT_REFERENCE.md) for endpoint contracts.
 
 ## Safety and approvals
 
@@ -15,6 +15,5 @@
 
 ## Validation
 
-- Run the checks requested by the user. For code changes, use TypeScript type checking and the production build when requested.
-- Verify endpoint behavior manually through Postman and database state through MySQL or DBeaver only when those checks are part of the task and database operations are authorized.
-- This repository has no automated test suite. Do not add automated testing infrastructure unless the user requests it.
+- Run the checks requested by the user. Consult `package.json` for available validation scripts; do not assume checks or scripts that are not present.
+- Do not run database-backed checks without explicit approval. Follow [CONTEXT.md](CONTEXT.md) for current test availability and manual verification guidance.

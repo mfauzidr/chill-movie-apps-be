@@ -4,9 +4,9 @@ This is a TypeScript and Express 5 backend using Knex, MySQL2, Pino, Morgan, and
 
 ## Structure and modules
 
-Feature code lives in `src/modules`. The current modules are users, genres, producers, casts, contents, movies, seasons, episodes, packages, my-lists, user-packages, orders, payments, and watch-histories. Each currently has router, handler, service, repository, and model files. Shared routing, configuration, database migrations and seeds, helpers, logging, and shared models live under `src/shared`; middleware lives under `src/middlewares`.
+Feature code lives in `src/modules`. The current modules are users, genres, producers, casts, contents, email-verification, movies, seasons, episodes, packages, my-lists, user-packages, orders, payments, and watch-histories. Most API feature modules have router, handler, service, repository, and model files. Email-verification support lives under `src/modules/email-verification`; its endpoints are exposed through the auth routes rather than a separate router. Shared routing, configuration, database migrations and seeds, helpers, logging, and shared models live under `src/shared`; middleware lives under `src/middlewares`.
 
-The root router mounts these APIs without a version prefix. `GET /` is configured in `src/app.ts`. See the endpoint table in [README.md](README.md) for the current route inventory.
+The root router mounts these APIs without a version prefix. `GET /` is configured in `src/app.ts`. For the mounted route inventory, see the [API Endpoint Reference](docs/API_ENDPOINT_REFERENCE.md).
 
 ## Source facts
 
